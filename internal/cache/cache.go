@@ -23,6 +23,7 @@ const (
 	Workouts
 	GitHub
 	Steam
+	Garmin
 )
 
 func (i CacheInstance) String() string {
@@ -35,6 +36,8 @@ func (i CacheInstance) String() string {
 		return "github"
 	case Steam:
 		return "steam"
+	case Garmin:
+		return "garmin"
 	}
 	return "unknown"
 }

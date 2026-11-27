@@ -31,6 +31,9 @@ type Secrets struct {
 	// opencagedata
 	OpenCageDataKey string `env:"OPEN_CAGE_DATA_KEY"`
 
+	// garmin
+	GarminRefreshToken string `env:"GARMIN_REFRESH_TOKEN"`
+
 	// steam
 	SteamKey string `env:"STEAM_KEY"`
 	SteamID  string `env:"STEAM_ID"`
