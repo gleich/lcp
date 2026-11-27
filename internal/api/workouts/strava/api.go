@@ -4,13 +4,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 	"sync"
 	"time"
 
 	"go.mattglei.ch/lcp/internal/api"
 	"go.mattglei.ch/lcp/internal/secrets"
 )
+
+const baseURL = "https://www.strava.com"
 
 type tokens struct {
 	AccessToken  string `json:"access_token"`
@@ -31,7 +32,7 @@ func sendStravaRequest[T any](client *http.Client, path string) (T, error) {
 
 	req, err := http.NewRequest(
 		http.MethodGet,
-		fmt.Sprintf("https://www.strava.com/%s", strings.TrimLeft(path, "/")),
+		fmt.Sprintf("%s/%s", baseURL, path),
 		nil,
 	)
 	if err != nil {
@@ -69,7 +70,7 @@ func (t *tokens) RefreshIfExpired(client *http.Client) error {
 	}
 	req, err := http.NewRequest(
 		http.MethodPost,
-		"https://www.strava.com/oauth/token?"+params.Encode(),
+		fmt.Sprintf("%s/oauth/token?%s", baseURL, params.Encode()),
 		nil,
 	)
 	if err != nil {
