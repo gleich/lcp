@@ -152,11 +152,17 @@ func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.Ste
 				g.AppID,
 				item.Assets.CommunityIcon,
 			),
-			RTimeLastPlayed:    time.Unix(g.LastPlaytime, 0),
-			PlaytimeForever:    g.PlaytimeForever,
-			URL:                fmt.Sprintf("https://store.steampowered.com/app/%d/", g.AppID),
-			HeaderURL:          item.Assets.assetURL(g.AppID, cmp.Or(item.Assets.Header, "header.jpg")),
-			LibraryHeroURL:     item.Assets.assetURL(g.AppID, cmp.Or(item.Assets.LibraryHero, "library_hero.jpg")),
+			RTimeLastPlayed: time.Unix(g.LastPlaytime, 0),
+			PlaytimeForever: g.PlaytimeForever,
+			URL:             fmt.Sprintf("https://store.steampowered.com/app/%d/", g.AppID),
+			HeaderURL: item.Assets.assetURL(
+				g.AppID,
+				cmp.Or(item.Assets.Header, "header.jpg"),
+			),
+			LibraryHeroURL: item.Assets.assetURL(
+				g.AppID,
+				cmp.Or(item.Assets.LibraryHero, "library_hero.jpg"),
+			),
 			LibraryHeroLogoURL: item.Assets.assetURL(g.AppID, "logo.png"),
 		}
 
@@ -168,7 +174,10 @@ func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.Ste
 
 		headerBlurHash, err := images.BlurHash(client, rdb, game.HeaderURL, jpeg.Decode, logger())
 		if err != nil {
-			logger().Warn().Err(err).Int("app_id", g.AppID).Msg("failed to generate header blurhash")
+			logger().Warn().
+				Err(err).
+				Int("app_id", g.AppID).
+				Msg("failed to generate header blurhash")
 		} else {
 			game.HeaderBlurHash = headerBlurHash
 		}
