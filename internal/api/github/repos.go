@@ -28,6 +28,7 @@ type pinnedItemsQuery struct {
 						Color githubv4.String
 					}
 					Description githubv4.String
+					UpdatedAt   githubv4.DateTime
 					PushedAt    githubv4.DateTime
 					IsPrivate   githubv4.Boolean
 					ID          githubv4.ID
@@ -73,13 +74,17 @@ func fetchPinnedRepos(client *githubv4.Client) ([]lcp.GitHubRepository, error) {
 
 	var repositories []lcp.GitHubRepository
 	for _, node := range query.Viewer.PinnedItems.Nodes {
+		updatedAt := node.Repository.UpdatedAt.Time
+		if node.Repository.PushedAt.After(updatedAt) {
+			updatedAt = node.Repository.PushedAt.Time
+		}
 		repositories = append(repositories, lcp.GitHubRepository{
 			Name:          string(node.Repository.Name),
 			Owner:         string(node.Repository.Owner.Login),
 			Language:      string(node.Repository.PrimaryLanguage.Name),
 			LanguageColor: string(node.Repository.PrimaryLanguage.Color),
 			Description:   string(node.Repository.Description),
-			UpdatedAt:     node.Repository.PushedAt.Time,
+			UpdatedAt:     updatedAt,
 			ID:            fmt.Sprint(node.Repository.ID),
 			URL:           node.Repository.URL.String(),
 		})
