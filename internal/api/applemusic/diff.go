@@ -70,7 +70,7 @@ func diffSongList(oldSongs, newSongs []lcp.AppleMusicSong) (bool, error) {
 					newURL = new.AlbumArtURL
 				)
 				if *oldURL == *newURL {
-					logger().Warn().
+					logger.Warn().
 						Str("old-url", *oldURL).
 						Str("new-url", *newURL).
 						Msg("album art did not update even though it expired")

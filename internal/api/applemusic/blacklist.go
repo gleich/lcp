@@ -38,7 +38,7 @@ func (b *blacklistCache) Refresh(client *http.Client, rdb *redis.Client) error {
 		return fmt.Errorf("fetching replacement pool: %w", err)
 	}
 	if len(pool) == 0 {
-		logger().Warn().Msg("replacement pool is empty; blacklisted songs will be dropped")
+		logger.Warn().Msg("replacement pool is empty; blacklisted songs will be dropped")
 	}
 
 	playlists := []string{
@@ -65,7 +65,7 @@ func (b *blacklistCache) UpdatePeriodically(client *http.Client, rdb *redis.Clie
 		time.Sleep(5 * time.Minute)
 		err := b.Refresh(client, rdb)
 		if err != nil {
-			logger().Error().Err(err).Msg("updating blacklist failed")
+			logger.Error().Err(err).Msg("updating blacklist failed")
 		}
 	}
 }

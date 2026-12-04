@@ -56,7 +56,7 @@ func fetchAchievementsPercentage(
 	if err != nil {
 		return nil, fmt.Errorf("creating request for owned gamed (id: %d): %w", appID, err)
 	}
-	gameSchema, err := api.RequestJSON[schemaGameResponse](client, req, logger())
+	gameSchema, err := api.RequestJSON[schemaGameResponse](client, req, logger)
 	if err != nil {
 		return nil, fmt.Errorf("getting game schema (id: %d): %w", appID, err)
 	}
@@ -80,7 +80,7 @@ func fetchAchievementsPercentage(
 		return nil, fmt.Errorf("creating request for player achievements: %w", err)
 	}
 
-	body, err := api.Request(client, req, logger())
+	body, err := api.Request(client, req, logger)
 	// steam returns a 403 for games borrowed through family sharing since they aren't owned
 	var statusErr api.StatusError
 	if errors.As(err, &statusErr) && statusErr.Code == http.StatusForbidden {
@@ -98,7 +98,7 @@ func fetchAchievementsPercentage(
 	err = json.Unmarshal(body, &playerAchievements)
 	if err != nil {
 		err = fmt.Errorf("parsing json for player achievements (id: %d): %w", appID, err)
-		logger().Debug().Str("body", string(body)).Msg("body:")
+		logger.Debug().Str("body", string(body)).Msg("body:")
 		return nil, err
 	}
 

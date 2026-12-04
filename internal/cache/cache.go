@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
+	"go.mattglei.ch/lcp/internal/logging"
 	"go.mattglei.ch/lcp/internal/secrets"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
@@ -43,15 +43,8 @@ func (i CacheInstance) String() string {
 }
 
 func (i CacheInstance) Logger() *zerolog.Logger {
-	logger := log.With().Str("cache", i.String()).Logger()
+	logger := logging.Logger.With().Str("cache", i.String()).Logger()
 	return &logger
-}
-
-// LazyLogger returns a memoized accessor for the instance's logger. The logger
-// is built on first call rather than at package-init time so it captures the
-// log output configured in main instead of the default.
-func (i CacheInstance) LazyLogger() func() *zerolog.Logger {
-	return sync.OnceValue(i.Logger)
 }
 
 type Cache[T lcp.CacheData] struct {

@@ -11,12 +11,12 @@ import (
 
 const cacheInstance = cache.Workouts
 
-var logger = cacheInstance.LazyLogger()
+var logger = cacheInstance.Logger()
 
 func Setup(mux *http.ServeMux, client *http.Client, s3Client *s3.Client, rdb *redis.Client) {
 	activities, err := fetch(client, s3Client, rdb)
 	if err != nil {
-		logger().Error().
+		logger.Error().
 			Err(err).
 			Msg("failed to load initial data for workouts cache; not updating")
 	}

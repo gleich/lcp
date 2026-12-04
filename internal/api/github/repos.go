@@ -43,33 +43,33 @@ func fetchPinnedRepos(client *githubv4.Client) ([]lcp.GitHubRepository, error) {
 	start := time.Now()
 	err := client.Query(context.Background(), &query, nil)
 	if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
-		logger().Warn().Msg("connection timed out for getting pinned repos")
+		logger.Warn().Msg("connection timed out for getting pinned repos")
 		return []lcp.GitHubRepository{}, api.ErrWarning
 	}
 	if err != nil && (errors.Is(err, syscall.ECONNRESET) ||
 		strings.Contains(err.Error(), "connection reset by peer")) {
-		logger().Warn().Msg("connection reset by peer while getting pinned repos")
+		logger.Warn().Msg("connection reset by peer while getting pinned repos")
 		return []lcp.GitHubRepository{}, api.ErrWarning
 	}
 	if err != nil {
 		errMsg := err.Error()
 		if strings.Contains(errMsg, "non-200 OK status code") {
 			if strings.Contains(errMsg, "500 Internal Server Error body") {
-				logger().Warn().Msg("500 internal server error")
+				logger.Warn().Msg("500 internal server error")
 				return []lcp.GitHubRepository{}, api.ErrWarning
 			}
 			if strings.Contains(errMsg, "502 Bad Gateway body") {
-				logger().Warn().Msg("502 bad gateway")
+				logger.Warn().Msg("502 bad gateway")
 				return []lcp.GitHubRepository{}, api.ErrWarning
 			}
 			if strings.Contains(errMsg, "503 Service Unavailable body") {
-				logger().Warn().Msg("503 service unavailable")
+				logger.Warn().Msg("503 service unavailable")
 				return []lcp.GitHubRepository{}, api.ErrWarning
 			}
 		}
 		return nil, fmt.Errorf("querying github's graphql API: %w", err)
 	}
-	logger().Info().Dur("duration", time.Since(start)).Msg("made request")
+	logger.Info().Dur("duration", time.Since(start)).Msg("made request")
 
 	var repositories []lcp.GitHubRepository
 	for _, node := range query.Viewer.PinnedItems.Nodes {

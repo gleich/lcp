@@ -79,9 +79,9 @@ func (s songResponse) ToAppleMusicSong(
 		id = s.Attributes.PlayParams.CatalogID
 	}
 	if s.Attributes.Artwork.URL != "" {
-		blurhash, err := images.BlurHash(client, rdb, *artURL, jpeg.Decode, logger())
+		blurhash, err := images.BlurHash(client, rdb, *artURL, jpeg.Decode, logger)
 		if err != nil && strings.Contains(err.Error(), "unexpected EOF") {
-			logger().Warn().
+			logger.Warn().
 				Str("url", *artURL).
 				Msg("unexpected EOF occurred while trying to create blur hash")
 		} else if err != nil {

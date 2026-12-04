@@ -40,16 +40,16 @@ func EventRoute(
 		defer func() { _ = r.Body.Close() }()
 		body, err := io.ReadAll(r.Body)
 		if err != nil {
-			util.InternalServerError(w, err, logger(), "reading response body failed")
-			logger().Error().Err(err).Msg("reading response body failed")
+			util.InternalServerError(w, err, logger, "reading response body failed")
+			logger.Error().Err(err).Msg("reading response body failed")
 			return
 		}
 
 		var eventData event
 		err = json.Unmarshal(body, &eventData)
 		if err != nil {
-			logger().Debug().Msg(string(body))
-			util.InternalServerError(w, err, logger(), "failed to parse json")
+			logger.Debug().Msg(string(body))
+			util.InternalServerError(w, err, logger, "failed to parse json")
 			return
 		}
 
@@ -60,7 +60,7 @@ func EventRoute(
 
 		activities, err := fetch(client, s3Client, rdb)
 		if err != nil {
-			util.InternalServerError(w, err, logger(), "failed to update strava cache")
+			util.InternalServerError(w, err, logger, "failed to update strava cache")
 			return
 		}
 		workoutsCache.Update(start, activities)
@@ -81,7 +81,7 @@ func ChallengeRoute(w http.ResponseWriter, r *http.Request) {
 		Challenge string `json:"hub.challenge"`
 	}{Challenge: challenge})
 	if err != nil {
-		logger().Error().Err(err).Msg("failed to write json")
+		logger.Error().Err(err).Msg("failed to write json")
 	}
-	logger().Info().Dur("duration", time.Since(start)).Msg("handled challenge successfully")
+	logger.Info().Dur("duration", time.Since(start)).Msg("handled challenge successfully")
 }

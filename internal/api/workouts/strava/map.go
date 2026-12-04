@@ -47,7 +47,7 @@ func FetchMap(client *http.Client, polyline string) ([]byte, error) {
 		return nil, fmt.Errorf("creating request (url: %s): %w", url, err)
 	}
 
-	b, err := api.Request(client, req, logger())
+	b, err := api.Request(client, req, logger)
 	if err != nil {
 		return nil, fmt.Errorf("sending request: %w", err)
 	}

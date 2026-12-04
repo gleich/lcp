@@ -13,7 +13,7 @@ import (
 
 const cacheInstance = cache.GitHub
 
-var logger = cacheInstance.LazyLogger()
+var logger = cacheInstance.Logger()
 
 func Setup(mux *http.ServeMux) {
 	githubTokenSource := oauth2.StaticTokenSource(
@@ -24,7 +24,7 @@ func Setup(mux *http.ServeMux) {
 
 	pinnedRepos, err := fetchPinnedRepos(githubClient)
 	if err != nil {
-		logger().Error().Err(err).Msg("fetching initial pinned repos failed")
+		logger.Error().Err(err).Msg("fetching initial pinned repos failed")
 	}
 
 	githubCache := cache.New(cacheInstance, pinnedRepos, err == nil)

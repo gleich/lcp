@@ -9,17 +9,17 @@ import (
 
 const cacheInstance = cache.Garmin
 
-var logger = cacheInstance.LazyLogger()
+var logger = cacheInstance.Logger()
 
 func Setup(mux *http.ServeMux, client *http.Client) {
 	err := refreshToken(client)
 	if err != nil {
-		logger().Error().Err(err).Msg("refreshing token failed")
+		logger.Error().Err(err).Msg("refreshing token failed")
 	}
 
 	stepData, err := fetchSteps(client)
 	if err != nil {
-		logger().Error().Err(err).Msg("fetching steps failed")
+		logger.Error().Err(err).Msg("fetching steps failed")
 	}
 	fmt.Println(stepData)
 }

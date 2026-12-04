@@ -40,7 +40,7 @@ func sendGarminRequest[T any](client *http.Client, path string) (T, error) {
 	req.Header.Add("authorization", fmt.Sprintf("Bearer %s", bearerToken))
 	bearerTokenMutex.Unlock()
 
-	resp, err := api.RequestJSON[T](client, req, logger())
+	resp, err := api.RequestJSON[T](client, req, logger)
 	if err != nil {
 		return zero, fmt.Errorf("making garmin API request: %w", err)
 	}
@@ -66,7 +66,7 @@ func refreshToken(client *http.Client) error {
 	}
 	req.Header.Add("authorization", secrets.ENV.GarminRefreshToken)
 
-	resp, err := api.Request(client, req, logger())
+	resp, err := api.Request(client, req, logger)
 	if err != nil {
 		return fmt.Errorf("requesting new token: %w", err)
 	}

@@ -87,7 +87,7 @@ func fetchStoreItems(client *http.Client, appIDs []int) (map[int]storeItem, erro
 	if err != nil {
 		return nil, fmt.Errorf("creating request for steam store items: %w", err)
 	}
-	storeItems, err := api.RequestJSON[storeItemsResponse](client, req, logger())
+	storeItems, err := api.RequestJSON[storeItemsResponse](client, req, logger)
 	if err != nil {
 		return nil, fmt.Errorf("sending request for store items: %w", err)
 	}
@@ -112,7 +112,7 @@ func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.Ste
 	if err != nil {
 		return nil, fmt.Errorf("creating request for steam API last played times: %w", err)
 	}
-	lastPlayedTimes, err := api.RequestJSON[lastPlayedTimesResponse](client, req, logger())
+	lastPlayedTimes, err := api.RequestJSON[lastPlayedTimesResponse](client, req, logger)
 	if err != nil {
 		return nil, fmt.Errorf("sending request for last played times: %w", err)
 	}
@@ -140,7 +140,7 @@ func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.Ste
 	for _, g := range topGames {
 		item := storeItems[g.AppID]
 		if item.Name == "" {
-			logger().Warn().Int("app_id", g.AppID).Msg("no store item found for game")
+			logger.Warn().Int("app_id", g.AppID).Msg("no store item found for game")
 			continue
 		}
 
@@ -172,9 +172,9 @@ func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.Ste
 		}
 		game.AchievementProgress = achievementPercentage
 
-		headerBlurHash, err := images.BlurHash(client, rdb, game.HeaderURL, jpeg.Decode, logger())
+		headerBlurHash, err := images.BlurHash(client, rdb, game.HeaderURL, jpeg.Decode, logger)
 		if err != nil {
-			logger().Warn().
+			logger.Warn().
 				Err(err).
 				Int("app_id", g.AppID).
 				Msg("failed to generate header blurhash")

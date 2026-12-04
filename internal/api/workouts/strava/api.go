@@ -42,7 +42,7 @@ func sendStravaRequest[T any](client *http.Client, path string) (T, error) {
 	req.Header.Set("authorization", "Bearer "+authTokens.AccessToken)
 	authTokens.Mutex.Unlock()
 
-	resp, err := api.RequestJSON[T](client, req, logger())
+	resp, err := api.RequestJSON[T](client, req, logger)
 	if err != nil {
 		return zero, fmt.Errorf("making strava api request: %w", err)
 	}
@@ -77,7 +77,7 @@ func (t *tokens) RefreshIfExpired(client *http.Client) error {
 		return fmt.Errorf("creating request for new token: %w", err)
 	}
 
-	resp, err := api.RequestJSON[tokens](client, req, logger())
+	resp, err := api.RequestJSON[tokens](client, req, logger)
 	if err != nil {
 		return fmt.Errorf("making request for refresh tokens: %w", err)
 	}
@@ -85,7 +85,7 @@ func (t *tokens) RefreshIfExpired(client *http.Client) error {
 	t.AccessToken = resp.AccessToken
 	t.RefreshToken = resp.RefreshToken
 	t.ExpiresAt = resp.ExpiresAt
-	logger().Info().
+	logger.Info().
 		Dur("duration", time.Since(start)).
 		Str("token", t.AccessToken).
 		Msg("new access token")

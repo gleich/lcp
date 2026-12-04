@@ -11,12 +11,12 @@ import (
 
 const cacheInstance = cache.Steam
 
-var logger = cacheInstance.LazyLogger()
+var logger = cacheInstance.Logger()
 
 func Setup(mux *http.ServeMux, client *http.Client, rdb *redis.Client) {
 	games, err := fetchRecentlyPlayedGames(client, rdb)
 	if err != nil {
-		logger().Error().Err(err).Msg("initial fetch of steam games failed")
+		logger.Error().Err(err).Msg("initial fetch of steam games failed")
 	}
 
 	steamCache := cache.New(cacheInstance, games, err == nil)

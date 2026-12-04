@@ -47,7 +47,7 @@ func FetchLocation(client *http.Client, workout lcp.Workout) (*string, error) {
 		return nil, fmt.Errorf("creating request for location: %w", err)
 	}
 
-	resp, err := api.RequestJSON[locationResponse](client, req, logger())
+	resp, err := api.RequestJSON[locationResponse](client, req, logger)
 	if err != nil {
 		return nil, fmt.Errorf("sending request for location: %w", err)
 	}
@@ -82,7 +82,7 @@ func FetchLocation(client *http.Client, workout lcp.Workout) (*string, error) {
 	} else if components.Village != "" {
 		locality = components.Village
 	} else {
-		logger().Warn().
+		logger.Warn().
 			Str("workout-name", workout.Name).
 			Float32("latitude", latitude).
 			Float32("longitude", longitude).

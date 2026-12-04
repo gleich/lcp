@@ -13,7 +13,7 @@ import (
 
 const cacheInstance = cache.AppleMusic
 
-var logger = cacheInstance.LazyLogger()
+var logger = cacheInstance.Logger()
 
 func cacheUpdate(
 	client *http.Client,
@@ -44,12 +44,12 @@ func Setup(mux *http.ServeMux, client *http.Client, rdb *redis.Client) {
 	blacklist := blacklistCache{}
 	err := blacklist.Refresh(client, rdb)
 	if err != nil {
-		logger().Error().Err(err).Msg("initial fetch of applemusic blacklist data failed")
+		logger.Error().Err(err).Msg("initial fetch of applemusic blacklist data failed")
 	}
 
 	data, err := cacheUpdate(client, rdb, &blacklist)
 	if err != nil {
-		logger().Error().Err(err).Msg("initial fetch of applemusic cache data failed")
+		logger.Error().Err(err).Msg("initial fetch of applemusic cache data failed")
 	}
 
 	applemusicCache := cache.New(cacheInstance, data, err == nil)

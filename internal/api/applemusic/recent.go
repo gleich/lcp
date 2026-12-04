@@ -70,7 +70,7 @@ func fetchRecentlyPlayed(
 			poolIndex++
 		}
 		if poolIndex >= len(blacklist.ReplacementPool) {
-			logger().Warn().
+			logger.Warn().
 				Str("song", song.ID).
 				Msg("no replacement left in pool for blacklisted song")
 			continue
