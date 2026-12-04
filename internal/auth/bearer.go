@@ -11,7 +11,7 @@ import (
 func IsAuthorized(w http.ResponseWriter, r *http.Request) bool {
 	validTokens := strings.Fields(secrets.ENV.ValidTokens)
 
-	givenToken := r.Header.Get("Authorization")
+	givenToken := r.Header.Get("authorization")
 	authorized := false
 	for _, token := range validTokens {
 		if givenToken == fmt.Sprintf("Bearer %s", token) {

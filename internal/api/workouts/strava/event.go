@@ -76,7 +76,7 @@ func ChallengeRoute(w http.ResponseWriter, r *http.Request) {
 	}
 
 	challenge := r.URL.Query().Get("hub.challenge")
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("content-type", "application/json")
 	err := json.NewEncoder(w).Encode(struct {
 		Challenge string `json:"hub.challenge"`
 	}{Challenge: challenge})

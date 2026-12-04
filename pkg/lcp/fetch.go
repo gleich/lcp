@@ -36,7 +36,7 @@ func fetch[T any](client *Client, path string) (T, error) {
 	if err != nil {
 		return zero, fmt.Errorf("creating request: %w", err)
 	}
-	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", client.Token))
+	req.Header.Add("authorization", fmt.Sprintf("Bearer %s", client.Token))
 
 	resp, err := client.httpClient.Do(req)
 	if err != nil {

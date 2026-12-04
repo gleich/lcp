@@ -81,6 +81,15 @@ type SteamGame struct {
 	AchievementProgress *float32  `json:"achievement_progress"`
 }
 
+type GarminAccount struct {
+	Days GarminDay `json:"days"`
+}
+
+type GarminDay struct {
+	Steps     int `json:"steps"`
+	StepsGoal int `json:"steps_goal"`
+}
+
 type Workout struct {
 	Platform           string         `json:"platform"`
 	Name               string         `json:"name"`

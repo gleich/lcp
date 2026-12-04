@@ -19,8 +19,8 @@ func sendAppleMusicRequest[T any](client *http.Client, path string) (T, error) {
 	if err != nil {
 		return zero, fmt.Errorf("creating request: %w", err)
 	}
-	req.Header.Set("Authorization", "Bearer "+secrets.ENV.AppleMusicAppToken)
-	req.Header.Set("Music-User-Token", secrets.ENV.AppleMusicUserToken)
+	req.Header.Set("authorization", "Bearer "+secrets.ENV.AppleMusicAppToken)
+	req.Header.Set("music-user-token", secrets.ENV.AppleMusicUserToken)
 
 	resp, err := api.RequestJSON[T](client, req, logger())
 	if err != nil {

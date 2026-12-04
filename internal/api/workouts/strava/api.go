@@ -39,7 +39,7 @@ func sendStravaRequest[T any](client *http.Client, path string) (T, error) {
 		return zero, fmt.Errorf("creating request: %w", err)
 	}
 	authTokens.Mutex.Lock()
-	req.Header.Set("Authorization", "Bearer "+authTokens.AccessToken)
+	req.Header.Set("authorization", "Bearer "+authTokens.AccessToken)
 	authTokens.Mutex.Unlock()
 
 	resp, err := api.RequestJSON[T](client, req, logger())

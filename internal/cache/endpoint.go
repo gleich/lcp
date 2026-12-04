@@ -19,7 +19,7 @@ func (c *Cache[T]) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !auth.IsAuthorized(w, r) {
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("content-type", "application/json")
 	c.Mutex.RLock()
 	data, err := c.MarshalResponse(c)
 	if err != nil {
@@ -44,10 +44,10 @@ func (c *Cache[T]) ServeStream(w http.ResponseWriter, r *http.Request) {
 	}
 
 	auth.SetCorsPolicy(w, r)
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-Accel-Buffering", "no")
+	w.Header().Set("content-type", "text/event-stream")
+	w.Header().Set("cache-control", "no-cache")
+	w.Header().Set("connection", "keep-alive")
+	w.Header().Set("x-accel-buffering", "no")
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {

@@ -45,10 +45,10 @@ type Secrets struct {
 	AppleMusicAppToken  string `env:"APPLE_MUSIC_APP_TOKEN"`
 	AppleMusicUserToken string `env:"APPLE_MUSIC_USER_TOKEN"`
 
-	// minio
-	MinioEndpoint    string `env:"MINIO_ENDPOINT"`
-	MinioAccessKeyID string `env:"MINIO_ACCESS_KEY_ID"`
-	MinioSecretKey   string `env:"MINIO_SECRET_KEY"`
+	// s3 (rustfs)
+	S3Endpoint    string `env:"S3_ENDPOINT"`
+	S3AccessKeyID string `env:"S3_ACCESS_KEY_ID"`
+	S3SecretKey   string `env:"S3_SECRET_KEY"`
 
 	// redis
 	RedisAddress string `env:"REDIS_ADDRESS"`

@@ -107,6 +107,7 @@ func RequestJSON[T any](
 ) (T, error) {
 	var data T
 
+	request.Header.Add("accept", "application/json")
 	body, err := Request(client, request, logger)
 	if err != nil {
 		return data, err
