@@ -8,7 +8,8 @@ import (
 	"net/url"
 	"slices"
 
-	"github.com/minio/minio-go/v7"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"go.mattglei.ch/lcp/internal/api"
 	"go.mattglei.ch/lcp/internal/secrets"
 	"go.mattglei.ch/lcp/pkg/lcp"
@@ -54,46 +55,45 @@ func FetchMap(client *http.Client, polyline string) ([]byte, error) {
 	return b, nil
 }
 
-func UploadMap(minioClient *minio.Client, id string, data []byte) error {
-	var (
-		reader = bytes.NewReader(data)
-		size   = int64(len(data))
-	)
-
-	_, err := minioClient.PutObject(
-		context.Background(),
-		bucketName,
-		fmt.Sprintf("%s.png", id),
-		reader,
-		size,
-		minio.PutObjectOptions{ContentType: "image/png"},
-	)
+func UploadMap(s3Client *s3.Client, id string, data []byte) error {
+	_, err := s3Client.PutObject(context.Background(), &s3.PutObjectInput{
+		Bucket:        aws.String(bucketName),
+		Key:           aws.String(fmt.Sprintf("%s.png", id)),
+		Body:          bytes.NewReader(data),
+		ContentLength: aws.Int64(int64(len(data))),
+		ContentType:   aws.String("image/png"),
+	})
 	if err != nil {
-		return fmt.Errorf("uploading to minio: %w", err)
+		return fmt.Errorf("uploading to s3: %w", err)
 	}
 	return nil
 }
 
-func RemoveOldMaps(minioClient *minio.Client, workouts []lcp.Workout) error {
+func RemoveOldMaps(s3Client *s3.Client, workouts []lcp.Workout) error {
 	var validKeys []string
 	for _, activity := range workouts {
 		validKeys = append(validKeys, fmt.Sprintf("%s.png", activity.ID))
 	}
 
-	objects := minioClient.ListObjects(context.Background(), bucketName, minio.ListObjectsOptions{})
-	for object := range objects {
-		if object.Err != nil {
-			return fmt.Errorf("loading minio objects: %w", object.Err)
+	paginator := s3.NewListObjectsV2Paginator(s3Client, &s3.ListObjectsV2Input{
+		Bucket: aws.String(bucketName),
+	})
+	for paginator.HasMorePages() {
+		page, err := paginator.NextPage(context.Background())
+		if err != nil {
+			return fmt.Errorf("loading s3 objects: %w", err)
 		}
-		if !slices.Contains(validKeys, object.Key) {
-			err := minioClient.RemoveObject(
-				context.Background(),
-				bucketName,
-				object.Key,
-				minio.RemoveObjectOptions{},
-			)
+		for _, object := range page.Contents {
+			key := aws.ToString(object.Key)
+			if slices.Contains(validKeys, key) {
+				continue
+			}
+			_, err := s3Client.DeleteObject(context.Background(), &s3.DeleteObjectInput{
+				Bucket: aws.String(bucketName),
+				Key:    aws.String(key),
+			})
 			if err != nil {
-				return fmt.Errorf("removing minio object: %w", err)
+				return fmt.Errorf("removing s3 object: %w", err)
 			}
 		}
 	}

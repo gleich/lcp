@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/minio/minio-go/v7"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/internal/cache"
 	"go.mattglei.ch/lcp/internal/secrets"
@@ -27,10 +27,10 @@ type event struct {
 func EventRoute(
 	client *http.Client,
 	workoutsCache *cache.Cache[[]lcp.Workout],
-	minioClient *minio.Client,
+	s3Client *s3.Client,
 	rdb *redis.Client,
 	fetch func(client *http.Client,
-		minioClient *minio.Client,
+		s3Client *s3.Client,
 		rdb *redis.Client,
 	) ([]lcp.Workout, error),
 ) http.HandlerFunc {
@@ -58,7 +58,7 @@ func EventRoute(
 			return
 		}
 
-		activities, err := fetch(client, minioClient, rdb)
+		activities, err := fetch(client, s3Client, rdb)
 		if err != nil {
 			util.InternalServerError(w, err, logger(), "failed to update strava cache")
 			return

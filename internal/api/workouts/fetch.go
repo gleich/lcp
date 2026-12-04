@@ -7,7 +7,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/minio/minio-go/v7"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/internal/api/workouts/hevy"
 	"go.mattglei.ch/lcp/internal/api/workouts/strava"
@@ -17,10 +17,10 @@ import (
 
 func fetch(
 	client *http.Client,
-	minioClient *minio.Client,
+	s3Client *s3.Client,
 	rdb *redis.Client,
 ) ([]lcp.Workout, error) {
-	stravaActivities, err := strava.FetchActivities(client, minioClient, rdb)
+	stravaActivities, err := strava.FetchActivities(client)
 	if err != nil {
 		return []lcp.Workout{}, err
 	}
@@ -96,7 +96,7 @@ func fetch(
 			if err != nil {
 				return nil, fmt.Errorf("%w failed to fetch map", err)
 			}
-			err = strava.UploadMap(minioClient, activity.ID, mapData)
+			err = strava.UploadMap(s3Client, activity.ID, mapData)
 			if err != nil {
 				return nil, fmt.Errorf("%w failed to upload map", err)
 			}
@@ -124,7 +124,7 @@ func fetch(
 		}
 	}
 
-	err = strava.RemoveOldMaps(minioClient, activities)
+	err = strava.RemoveOldMaps(s3Client, activities)
 	if err != nil {
 		return nil, fmt.Errorf("removing old map images: %w", err)
 	}

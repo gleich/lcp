@@ -6,8 +6,6 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/minio/minio-go/v7"
-	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
 
@@ -50,11 +48,7 @@ type detailedStravaActivity struct {
 	Calories float32 `json:"calories"`
 }
 
-func FetchActivities(
-	client *http.Client,
-	minioClient *minio.Client,
-	rdb *redis.Client,
-) ([]lcp.Workout, error) {
+func FetchActivities(client *http.Client) ([]lcp.Workout, error) {
 	stravaActivities, err := sendStravaRequest[[]activity](
 		client,
 		"api/v3/athlete/activities",
