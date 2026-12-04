@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 	"go.mattglei.ch/lcp/internal/secrets"
 )
 
-const baseURL = "https://personal.connectapi.garmin.com/"
+const baseURL = "https://personal.connectapi.garmin.com"
 
 var (
 	bearerToken      string
@@ -27,7 +28,23 @@ func sendGarminRequest[T any](client *http.Client, path string) (T, error) {
 		return zero, fmt.Errorf("refreshing token: %w", err)
 	}
 
-	return zero, nil
+	req, err := http.NewRequest(
+		http.MethodGet,
+		fmt.Sprintf("%s/%s", baseURL, strings.TrimLeft(path, "/")),
+		nil,
+	)
+	if err != nil {
+		return zero, fmt.Errorf("creating request: %w", err)
+	}
+	bearerTokenMutex.Lock()
+	req.Header.Add("authorization", fmt.Sprintf("Bearer %s", bearerToken))
+	bearerTokenMutex.Unlock()
+
+	resp, err := api.RequestJSON[T](client, req, logger())
+	if err != nil {
+		return zero, fmt.Errorf("making garmin API request: %w", err)
+	}
+	return resp, nil
 }
 
 func refreshToken(client *http.Client) error {
@@ -47,7 +64,7 @@ func refreshToken(client *http.Client) error {
 	if err != nil {
 		return fmt.Errorf("creating request: %w", err)
 	}
-	req.Header.Add("Authorization", secrets.ENV.GarminRefreshToken)
+	req.Header.Add("authorization", secrets.ENV.GarminRefreshToken)
 
 	resp, err := api.Request(client, req, logger())
 	if err != nil {
