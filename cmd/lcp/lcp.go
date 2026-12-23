@@ -5,11 +5,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/credentials"
-	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/redis/go-redis/v9"
-	"github.com/redis/go-redis/v9/maintnotifications"
 	"github.com/rs/zerolog/log"
 	"go.mattglei.ch/lcp/internal/api"
 	"go.mattglei.ch/lcp/internal/api/applemusic"
@@ -20,37 +15,20 @@ import (
 	"go.mattglei.ch/lcp/internal/logging"
 	"go.mattglei.ch/lcp/internal/middleware"
 	"go.mattglei.ch/lcp/internal/secrets"
+	"go.mattglei.ch/lcp/internal/storage"
 )
 
 func main() {
 	start := time.Now()
 	secrets.Load()
 	logging.Configure(secrets.ENV.StructuredLogging)
-
-	log.Info().Dur("duration", time.Since(start)).Msg("booted")
+	log.Info().Msg("booted")
 
 	var (
-		client   = api.IPV4OnlyClient()
-		s3Client = s3.New(s3.Options{
-			Region:       "us-east-1",
-			BaseEndpoint: aws.String(secrets.ENV.S3Endpoint),
-			Credentials: credentials.NewStaticCredentialsProvider(
-				secrets.ENV.S3AccessKeyID,
-				secrets.ENV.S3SecretKey,
-				"",
-			),
-			UsePathStyle:               true,
-			RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired,
-			ResponseChecksumValidation: aws.ResponseChecksumValidationWhenRequired,
-		})
-		mux = http.NewServeMux()
-		rdb = redis.NewClient(&redis.Options{
-			Addr: secrets.ENV.RedisAddress,
-			DB:   0,
-			MaintNotificationsConfig: &maintnotifications.Config{
-				Mode: maintnotifications.ModeDisabled,
-			},
-		})
+		s3Client    = storage.S3Client()
+		redisClient = storage.RedisClient()
+		client      = api.IPV4OnlyClient()
+		mux         = http.NewServeMux()
 	)
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -58,10 +36,10 @@ func main() {
 	})
 
 	setups := map[cache.CacheInstance]func(){
-		cache.Workouts:   func() { workouts.Setup(mux, client, s3Client, rdb) },
+		cache.Workouts:   func() { workouts.Setup(mux, client, s3Client, redisClient) },
 		cache.GitHub:     func() { github.Setup(mux) },
-		cache.Steam:      func() { steam.Setup(mux, client, rdb) },
-		cache.AppleMusic: func() { applemusic.Setup(mux, client, rdb) },
+		cache.Steam:      func() { steam.Setup(mux, client, redisClient) },
+		cache.AppleMusic: func() { applemusic.Setup(mux, client, redisClient) },
 	}
 	var wg sync.WaitGroup
 	for cacheInstance, setup := range setups {

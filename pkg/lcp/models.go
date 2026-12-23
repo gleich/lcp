@@ -68,17 +68,15 @@ type GitHubRepository struct {
 }
 
 type SteamGame struct {
-	Name                string    `json:"name"`
-	AppID               int       `json:"app_id"`
-	IconURL             string    `json:"icon_url"`
-	RTimeLastPlayed     time.Time `json:"rtime_last_played"`
-	PlaytimeForever     int       `json:"playtime_forever"`
-	URL                 string    `json:"url"`
-	HeaderURL           string    `json:"header_url"`
-	HeaderBlurHash      string    `json:"header_blur_hash"`
-	LibraryHeroURL      string    `json:"library_hero_url"`
-	LibraryHeroLogoURL  string    `json:"library_hero_logo_url"`
-	AchievementProgress *float32  `json:"achievement_progress"`
+	Name               string    `json:"name"`
+	AppID              int       `json:"app_id"`
+	IconURL            string    `json:"icon_url"`
+	RTimeLastPlayed    time.Time `json:"rtime_last_played"`
+	URL                string    `json:"url"`
+	HeaderURL          string    `json:"header_url"`
+	HeaderBlurHash     string    `json:"header_blur_hash"`
+	LibraryHeroURL     string    `json:"library_hero_url"`
+	LibraryHeroLogoURL string    `json:"library_hero_logo_url"`
 }
 
 type GarminAccount struct {

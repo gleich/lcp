@@ -9,7 +9,10 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-var ENV Secrets
+var (
+	ENV    Secrets
+	loaded bool
+)
 
 type Secrets struct {
 	StructuredLogging bool   `env:"STRUCTURED_LOGGING"`
@@ -65,4 +68,11 @@ func Load() {
 		log.Fatal().Err(err).Msg("parsing required env vars failed")
 	}
 	ENV = secrets
+	loaded = true
+}
+
+func EnsureLoaded() {
+	if !loaded {
+		log.Fatal().Msg("secrets need to be loaded before this point")
+	}
 }

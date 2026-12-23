@@ -14,8 +14,8 @@ import (
 	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/internal/api"
 	"go.mattglei.ch/lcp/internal/cache"
-	"go.mattglei.ch/lcp/internal/images"
 	"go.mattglei.ch/lcp/internal/secrets"
+	"go.mattglei.ch/lcp/internal/storage/images"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
 
@@ -24,9 +24,8 @@ const storeItemAssetsBaseURL = "https://shared.akamai.steamstatic.com/store_item
 type lastPlayedTimesResponse struct {
 	Response struct {
 		Games []struct {
-			AppID           int   `json:"appid"`
-			LastPlaytime    int64 `json:"last_playtime"`
-			PlaytimeForever int   `json:"playtime_forever"`
+			AppID        int   `json:"appid"`
+			LastPlaytime int64 `json:"last_playtime"`
 		} `json:"games"`
 	} `json:"response"`
 }
@@ -153,7 +152,6 @@ func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.Ste
 				item.Assets.CommunityIcon,
 			),
 			RTimeLastPlayed: time.Unix(g.LastPlaytime, 0),
-			PlaytimeForever: g.PlaytimeForever,
 			URL:             fmt.Sprintf("https://store.steampowered.com/app/%d/", g.AppID),
 			HeaderURL: item.Assets.assetURL(
 				g.AppID,
@@ -165,12 +163,6 @@ func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.Ste
 			),
 			LibraryHeroLogoURL: item.Assets.assetURL(g.AppID, "logo.png"),
 		}
-
-		achievementPercentage, err := fetchAchievementsPercentage(client, g.AppID)
-		if err != nil {
-			return nil, err
-		}
-		game.AchievementProgress = achievementPercentage
 
 		headerBlurHash, err := images.BlurHash(client, rdb, game.HeaderURL, jpeg.Decode, logger)
 		if err != nil {

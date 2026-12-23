@@ -4,7 +4,7 @@ FROM golang:1.27.4 AS build
 WORKDIR /src
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o /bin/lcp ./cmd/lcp.go
+RUN CGO_ENABLED=0 GOOS=linux go build -o /bin/lcp ./cmd/lcp/lcp.go
 
 FROM alpine:3.20.2
 

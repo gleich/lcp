@@ -11,7 +11,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/internal/api/workouts/hevy"
 	"go.mattglei.ch/lcp/internal/api/workouts/strava"
-	"go.mattglei.ch/lcp/internal/images"
+	"go.mattglei.ch/lcp/internal/storage/images"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
 
