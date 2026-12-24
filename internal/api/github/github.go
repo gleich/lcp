@@ -17,11 +17,12 @@ const cacheInstance = cache.GitHub
 var (
 	logger       = cacheInstance.Logger()
 	githubClient = sync.OnceValue(func() *githubv4.Client {
-		githubTokenSource := oauth2.StaticTokenSource(
+		tokenSource := oauth2.StaticTokenSource(
 			&oauth2.Token{AccessToken: secrets.ENV.GitHubAccessToken},
 		)
-		githubHttpClient := oauth2.NewClient(context.Background(), githubTokenSource)
-		return githubv4.NewClient(githubHttpClient)
+		httpClient := oauth2.NewClient(context.Background(), tokenSource)
+		httpClient.Timeout = 10 * time.Second
+		return githubv4.NewClient(httpClient)
 	})
 )
 
