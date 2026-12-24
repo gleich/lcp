@@ -60,10 +60,10 @@ func (e StatusError) Unwrap() error {
 	return ErrWarning
 }
 
-// Request sends an HTTP request using the provided client with a 1-minute timeout and returns
-// the response body as a byte slice. It handles common transient network errors—including timeouts,
-// unexpected EOFs, and TCP connection resets—by logging warnings and returning a non-critical
-// WarningError. Non-2xx HTTP responses are also treated as warnings.
+// Request sends an HTTP request using the shared IPv4 client with a 10-second timeout and returns
+// the response body as a byte slice. It handles common transient network errors (timeouts,
+// unexpected EOFs, and TCP connection resets) by logging warnings and returning ErrWarning.
+// Non-2xx HTTP responses are also treated as warnings.
 func Request(request *http.Request, logger *zerolog.Logger) ([]byte, error) {
 	var (
 		url       = request.URL.String()
@@ -125,10 +125,9 @@ func Request(request *http.Request, logger *zerolog.Logger) ([]byte, error) {
 	return body, nil
 }
 
-// RequestJSON sends an HTTP request using the provided client, reads the response body, and
-// unmarshals the JSON into a value of type T. It relies on Request to perform the HTTP call. In
-// case of a request failure or JSON parsing error, it logs the relevant details and returns the
-// error.
+// RequestJSON sends an HTTP request, reads the response body, and unmarshals the JSON into a value
+// of type T. It relies on Request to perform the HTTP call. In case of a request failure or JSON
+// parsing error, it logs the relevant details and returns the error.
 func RequestJSON[T any](
 	request *http.Request,
 	logger *zerolog.Logger,
