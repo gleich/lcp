@@ -38,9 +38,8 @@ func fetchBodyWeight() (float64, error) {
 	count := len(measurements.BodyMeasurements)
 	if count != 1 {
 		return 0.0, fmt.Errorf(
-			"incorrect number of body measurements returned (%d returned): %w",
+			"incorrect number of body measurements returned (%d returned)",
 			count,
-			err,
 		)
 	}
 	return measurements.BodyMeasurements[0].WeightKg, nil
