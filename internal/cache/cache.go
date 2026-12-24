@@ -130,11 +130,11 @@ func (c *Cache[T]) Update(start time.Time, data T) {
 			// broadcast update to connections
 			c.Mutex.RLock()
 			frame, err := c.MarshalResponse(c)
+			c.Mutex.RUnlock()
 			if err != nil {
 				c.Logger.Error().Err(err).Msg("failed to create endpoint data")
 				return
 			}
-			c.Mutex.RUnlock()
 
 			c.connectionsMutex.Lock()
 			for connection := range c.connections {

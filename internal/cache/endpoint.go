@@ -22,11 +22,11 @@ func (c *Cache[T]) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("content-type", "application/json")
 	c.Mutex.RLock()
 	data, err := c.MarshalResponse(c)
+	c.Mutex.RUnlock()
 	if err != nil {
 		util.InternalServerError(w, err, c.Logger, "failed to marshal endpoint data")
 		return
 	}
-	c.Mutex.RUnlock()
 	_, err = w.Write([]byte(data))
 	if err != nil {
 		util.InternalServerError(w, err, c.Logger, "failed to write data to request")
