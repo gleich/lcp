@@ -55,6 +55,8 @@ type Cache[T lcp.CacheData] struct {
 	Mutex   sync.RWMutex
 	Data    T
 	Updated time.Time
+	// JSON response body for the current data. Empty if marshalling failed.
+	body []byte
 
 	// Diff function to to check to see if the cache should be updated because the data has changed
 	Diff func(c *Cache[T], new, old T) (bool, error)
@@ -120,6 +122,7 @@ func (c *Cache[T]) Update(start time.Time, data T) {
 		c.Mutex.Lock()
 		c.Data = data
 		c.Updated = time.Now().UTC()
+		c.refreshBody()
 		c.Mutex.Unlock()
 
 		c.persistToFile()
@@ -129,17 +132,16 @@ func (c *Cache[T]) Update(start time.Time, data T) {
 			start = time.Now()
 			// broadcast update to connections
 			c.Mutex.RLock()
-			frame, err := c.MarshalResponse(c)
+			frame := string(c.body)
 			c.Mutex.RUnlock()
-			if err != nil {
-				c.Logger.Error().Err(err).Msg("failed to create endpoint data")
+			if frame == "" {
 				return
 			}
 
 			c.connectionsMutex.Lock()
 			for connection := range c.connections {
 				select {
-				case connection <- string(frame):
+				case connection <- frame:
 				default:
 					delete(c.connections, connection)
 					close(connection)
@@ -176,4 +178,16 @@ func UpdatePeriodically[T lcp.CacheData](
 			cache.Update(start, data)
 		}
 	}
+}
+
+// refreshBody marshals the current data into the saved response body. The caller must hold the write
+// lock on Mutex.
+func (c *Cache[T]) refreshBody() {
+	body, err := c.MarshalResponse(c)
+	if err != nil {
+		c.Logger.Error().Err(err).Msg("failed to marshal response body")
+		c.body = nil
+		return
+	}
+	c.body = body
 }

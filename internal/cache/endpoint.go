@@ -10,7 +10,13 @@ import (
 	"go.mattglei.ch/lcp/internal/util"
 )
 
+// Endpoints registers the routes for the cache. Any custom MarshalResponse must be set before this is
+// called as the initial response body is created here.
 func (c *Cache[T]) Endpoints(mux *http.ServeMux) {
+	c.Mutex.Lock()
+	c.refreshBody()
+	c.Mutex.Unlock()
+
 	mux.Handle(fmt.Sprintf("GET /%s", c.instance), c)
 	mux.HandleFunc(fmt.Sprintf("/%s/stream", c.instance), c.ServeStream)
 }
@@ -19,15 +25,20 @@ func (c *Cache[T]) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !auth.IsAuthorized(c.Logger, w, r) {
 		return
 	}
-	w.Header().Set("content-type", "application/json")
 	c.Mutex.RLock()
-	data, err := c.MarshalResponse(c)
+	body := c.body
 	c.Mutex.RUnlock()
-	if err != nil {
-		util.InternalServerError(w, err, c.Logger, "failed to marshal endpoint data")
+	if len(body) == 0 {
+		util.InternalServerError(
+			w,
+			errors.New("empty response body"),
+			c.Logger,
+			"no response body available",
+		)
 		return
 	}
-	_, err = w.Write([]byte(data))
+	w.Header().Set("content-type", "application/json")
+	_, err := w.Write(body)
 	if err != nil {
 		util.InternalServerError(w, err, c.Logger, "failed to write data to request")
 		return
