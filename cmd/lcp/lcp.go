@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+	"go.mattglei.ch/lcp/internal/api/applemusic"
 	"go.mattglei.ch/lcp/internal/api/github"
 	"go.mattglei.ch/lcp/internal/api/steam"
 	"go.mattglei.ch/lcp/internal/api/workouts"
@@ -26,10 +27,10 @@ func main() {
 		http.Redirect(w, r, "https://mattglei.ch/writing/lcp", http.StatusPermanentRedirect)
 	})
 	setups := map[cache.CacheInstance]func(){
-		cache.Workouts: func() { workouts.Setup(mux) },
-		cache.GitHub:   func() { github.Setup(mux) },
-		cache.Steam:    func() { steam.Setup(mux) },
-		// cache.AppleMusic: func() { applemusic.Setup(mux) },
+		cache.Workouts:   func() { workouts.Setup(mux) },
+		cache.GitHub:     func() { github.Setup(mux) },
+		cache.Steam:      func() { steam.Setup(mux) },
+		cache.AppleMusic: func() { applemusic.Setup(mux) },
 	}
 	var wg sync.WaitGroup
 	for cacheInstance, setup := range setups {
