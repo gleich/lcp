@@ -16,6 +16,9 @@ func newToken() {
 		Description("e.g. 'website'").
 		Value(&name).
 		Validate(func(s string) error {
+			if strings.TrimSpace(s) == "" {
+				return errors.New("name cannot be empty")
+			}
 			if s != strings.ToLower(s) {
 				return errors.New("name must be lowercase")
 			}
