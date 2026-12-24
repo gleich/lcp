@@ -47,21 +47,13 @@ func List() (map[string]string, error) {
 	return tokens, nil
 }
 
-func Delete(name string) error {
-	tokens, err := List()
+func Delete(hash string) error {
+	deleted, err := storage.RedisClient().HDel(context.Background(), redisKey, hash).Result()
 	if err != nil {
-		return err
+		return fmt.Errorf("deleting token from redis: %w", err)
 	}
-	rdb := storage.RedisClient()
-	for hash, tokenName := range tokens {
-		if tokenName == name {
-			err = rdb.HDel(context.Background(), redisKey, hash).Err()
-			if err != nil {
-				return fmt.Errorf("deleting from redis: %w", err)
-			}
-			return nil
-		}
-
+	if deleted == 0 {
+		return fmt.Errorf("no token with hash %s", hash)
 	}
-	return fmt.Errorf("no token named %s", name)
+	return nil
 }

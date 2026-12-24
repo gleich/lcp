@@ -31,7 +31,6 @@ func main() {
 	timber.Timezone(time.Local)
 	timber.TimeFormat("Jan 2 3:04:05pm")
 	secrets.Load()
-	// rdb := store.RedisClient()
 
 	if slices.ContainsFunc(
 		os.Args,
@@ -44,6 +43,10 @@ func main() {
 	switch os.Args[1] {
 	case "new":
 		newToken()
+	case "list":
+		list()
+	case "delete":
+		delete()
 	default:
 		help()
 	}
