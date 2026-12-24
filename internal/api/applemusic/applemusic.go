@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/internal/cache"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
@@ -15,19 +14,15 @@ const cacheInstance = cache.AppleMusic
 
 var logger = cacheInstance.Logger()
 
-func cacheUpdate(
-	client *http.Client,
-	rdb *redis.Client,
-	blacklist *blacklistCache,
-) (lcp.AppleMusicCache, error) {
-	recentlyPlayed, err := fetchRecentlyPlayed(client, rdb, blacklist)
+func update() (lcp.AppleMusicCache, error) {
+	recentlyPlayed, err := fetchRecentlyPlayed()
 	if err != nil {
 		return lcp.AppleMusicCache{}, err
 	}
 
 	appleMusicPlaylists := []lcp.AppleMusicPlaylist{}
 	for _, playlist := range playlists {
-		playlistData, err := fetchPlaylist(client, rdb, playlist)
+		playlistData, err := fetchPlaylist(playlist)
 		if err != nil {
 			return lcp.AppleMusicCache{}, err
 		}
@@ -40,14 +35,13 @@ func cacheUpdate(
 	}, nil
 }
 
-func Setup(mux *http.ServeMux, client *http.Client, rdb *redis.Client) {
-	blacklist := blacklistCache{}
-	err := blacklist.Refresh(client, rdb)
+func Setup(mux *http.ServeMux) {
+	err := blacklist.Refresh()
 	if err != nil {
 		logger.Error().Err(err).Msg("initial fetch of applemusic blacklist data failed")
 	}
 
-	data, err := cacheUpdate(client, rdb, &blacklist)
+	data, err := update()
 	if err != nil {
 		logger.Error().Err(err).Msg("initial fetch of applemusic cache data failed")
 	}
@@ -57,15 +51,8 @@ func Setup(mux *http.ServeMux, client *http.Client, rdb *redis.Client) {
 	applemusicCache.Diff = diff
 	applemusicCache.Endpoints(mux)
 	mux.HandleFunc("GET /applemusic/playlists/{id}", playlistEndpoint(applemusicCache))
-	go cache.UpdatePeriodically(
-		applemusicCache,
-		client,
-		func(client *http.Client) (lcp.AppleMusicCache, error) {
-			return cacheUpdate(client, rdb, &blacklist)
-		},
-		10*time.Second,
-	)
-	go blacklist.UpdatePeriodically(client, rdb)
+	go cache.UpdatePeriodically(applemusicCache, update, 10*time.Second)
+	go blacklist.UpdatePeriodically(10 * time.Minute)
 }
 
 func marshalResponse(

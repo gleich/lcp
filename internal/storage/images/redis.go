@@ -10,6 +10,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/rs/zerolog"
 	"go.mattglei.ch/lcp/internal/api"
+	"go.mattglei.ch/lcp/internal/storage"
 	"go.mattglei.ch/lcp/internal/util"
 )
 
@@ -21,8 +22,6 @@ type cacheEntry struct {
 // BlurHash looks up or generates a BlurHash for url, caching the result in Redis and returning the
 // hash.
 func BlurHash(
-	client *http.Client,
-	rdb *redis.Client,
 	url string,
 	decoder ImageDecoder,
 	logger *zerolog.Logger,
@@ -32,17 +31,9 @@ func BlurHash(
 	if err != nil {
 		return "", fmt.Errorf("normalizing url %s: %w", url, err)
 	}
-	result, err := rdb.Get(ctx, cacheKey.String()).Result()
+	result, err := storage.RedisClient().Get(ctx, cacheKey.String()).Result()
 	if err == redis.Nil {
-		blurhash, err := createCacheEntry(
-			client,
-			rdb,
-			url,
-			cacheKey.String(),
-			decoder,
-			ctx,
-			logger,
-		)
+		blurhash, err := createCacheEntry(url, cacheKey.String(), decoder, ctx, logger)
 		if err != nil {
 			return "", fmt.Errorf("generating blurhash for %s: %w", url, err)
 		}
@@ -63,8 +54,6 @@ func BlurHash(
 // createCacheEntry downloads an image, computes its BlurHash, stores it in Redis for one week, and
 // returns the hash.
 func createCacheEntry(
-	client *http.Client,
-	rdb *redis.Client,
 	url string,
 	cacheKey string,
 	decoder ImageDecoder,
@@ -80,7 +69,7 @@ func createCacheEntry(
 		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36",
 	)
 
-	body, err := api.Request(client, req, logger)
+	body, err := api.Request(req, logger)
 	if err != nil {
 		return "", fmt.Errorf("reading response body: %w", err)
 	}
@@ -99,7 +88,7 @@ func createCacheEntry(
 	}
 
 	// approximately a 1 week long cache lifetime
-	err = rdb.Set(ctx, cacheKey, string(cacheData), 168*time.Hour).
+	err = storage.RedisClient().Set(ctx, cacheKey, string(cacheData), 168*time.Hour).
 		Err()
 	if err != nil {
 		return "", fmt.Errorf("setting value for %s in redis: %w", url, err)

@@ -22,10 +22,10 @@ type tokens struct {
 
 var authTokens tokens
 
-func sendStravaRequest[T any](client *http.Client, path string) (T, error) {
+func sendStravaRequest[T any](path string) (T, error) {
 	var zero T
 
-	err := authTokens.RefreshIfExpired(client)
+	err := authTokens.RefreshIfExpired()
 	if err != nil {
 		return zero, fmt.Errorf("refreshing tokens: %w", err)
 	}
@@ -42,14 +42,14 @@ func sendStravaRequest[T any](client *http.Client, path string) (T, error) {
 	req.Header.Set("authorization", "Bearer "+authTokens.AccessToken)
 	authTokens.Mutex.Unlock()
 
-	resp, err := api.RequestJSON[T](client, req, logger)
+	resp, err := api.RequestJSON[T](req, logger)
 	if err != nil {
 		return zero, fmt.Errorf("making strava api request: %w", err)
 	}
 	return resp, nil
 }
 
-func (t *tokens) RefreshIfExpired(client *http.Client) error {
+func (t *tokens) RefreshIfExpired() error {
 	t.Mutex.Lock()
 	defer t.Mutex.Unlock()
 	if t.ExpiresAt-60 >= time.Now().Unix() {
@@ -77,7 +77,7 @@ func (t *tokens) RefreshIfExpired(client *http.Client) error {
 		return fmt.Errorf("creating request for new token: %w", err)
 	}
 
-	resp, err := api.RequestJSON[tokens](client, req, logger)
+	resp, err := api.RequestJSON[tokens](req, logger)
 	if err != nil {
 		return fmt.Errorf("making request for refresh tokens: %w", err)
 	}

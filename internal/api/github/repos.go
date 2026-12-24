@@ -39,9 +39,12 @@ type pinnedItemsQuery struct {
 	}
 }
 
-func fetchPinnedRepos(client *githubv4.Client) ([]lcp.GitHubRepository, error) {
-	var query pinnedItemsQuery
-	start := time.Now()
+func fetchPinnedRepos() ([]lcp.GitHubRepository, error) {
+	var (
+		client = githubClient()
+		start  = time.Now()
+		query  pinnedItemsQuery
+	)
 	err := client.Query(context.Background(), &query, nil)
 	if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
 		logger.Warn().Msg("connection timed out for getting pinned repos")

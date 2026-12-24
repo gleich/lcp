@@ -4,14 +4,12 @@ import (
 	"fmt"
 	"image/jpeg"
 	"math"
-	"net/http"
 	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/internal/storage/images"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
@@ -43,10 +41,7 @@ type songResponse struct {
 	} `json:"attributes"`
 }
 
-func (s songResponse) ToAppleMusicSong(
-	client *http.Client,
-	rdb *redis.Client,
-) (lcp.AppleMusicSong, error) {
+func (s songResponse) ToAppleMusicSong() (lcp.AppleMusicSong, error) {
 	if s.Attributes.URL == "" {
 		// remove special characters
 		slugURL := regexp.MustCompile(`[^\w\s-]`).ReplaceAllString(s.Attributes.Name, "")
@@ -79,7 +74,7 @@ func (s songResponse) ToAppleMusicSong(
 		id = s.Attributes.PlayParams.CatalogID
 	}
 	if s.Attributes.Artwork.URL != "" {
-		blurhash, err := images.BlurHash(client, rdb, *artURL, jpeg.Decode, logger)
+		blurhash, err := images.BlurHash(*artURL, jpeg.Decode, logger)
 		if err != nil && strings.Contains(err.Error(), "unexpected EOF") {
 			logger.Warn().
 				Str("url", *artURL).

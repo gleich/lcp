@@ -6,8 +6,6 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
-	"go.mattglei.ch/lcp/internal/api"
-	"go.mattglei.ch/lcp/internal/api/applemusic"
 	"go.mattglei.ch/lcp/internal/api/github"
 	"go.mattglei.ch/lcp/internal/api/steam"
 	"go.mattglei.ch/lcp/internal/api/workouts"
@@ -15,7 +13,6 @@ import (
 	"go.mattglei.ch/lcp/internal/logging"
 	"go.mattglei.ch/lcp/internal/middleware"
 	"go.mattglei.ch/lcp/internal/secrets"
-	"go.mattglei.ch/lcp/internal/storage"
 )
 
 func main() {
@@ -24,22 +21,15 @@ func main() {
 	logging.Configure(secrets.ENV.StructuredLogging)
 	log.Info().Msg("booted")
 
-	var (
-		s3Client    = storage.S3Client()
-		redisClient = storage.RedisClient()
-		client      = api.IPV4OnlyClient()
-		mux         = http.NewServeMux()
-	)
-
+	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "https://mattglei.ch/writing/lcp", http.StatusPermanentRedirect)
 	})
-
 	setups := map[cache.CacheInstance]func(){
-		cache.Workouts:   func() { workouts.Setup(mux, client, s3Client, redisClient) },
-		cache.GitHub:     func() { github.Setup(mux) },
-		cache.Steam:      func() { steam.Setup(mux, client, redisClient) },
-		cache.AppleMusic: func() { applemusic.Setup(mux, client, redisClient) },
+		cache.Workouts: func() { workouts.Setup(mux) },
+		cache.GitHub:   func() { github.Setup(mux) },
+		cache.Steam:    func() { steam.Setup(mux) },
+		// cache.AppleMusic: func() { applemusic.Setup(mux) },
 	}
 	var wg sync.WaitGroup
 	for cacheInstance, setup := range setups {

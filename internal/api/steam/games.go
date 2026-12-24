@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/internal/api"
 	"go.mattglei.ch/lcp/internal/cache"
 	"go.mattglei.ch/lcp/internal/secrets"
@@ -58,7 +57,7 @@ func (a storeItemAssets) assetURL(appID int, filename string) string {
 	return storeItemAssetsBaseURL + strings.Replace(format, "${FILENAME}", filename, 1)
 }
 
-func fetchStoreItems(client *http.Client, appIDs []int) (map[int]storeItem, error) {
+func fetchStoreItems(appIDs []int) (map[int]storeItem, error) {
 	ids := make([]map[string]int, len(appIDs))
 	for i, id := range appIDs {
 		ids[i] = map[string]int{"appid": id}
@@ -86,7 +85,7 @@ func fetchStoreItems(client *http.Client, appIDs []int) (map[int]storeItem, erro
 	if err != nil {
 		return nil, fmt.Errorf("creating request for steam store items: %w", err)
 	}
-	storeItems, err := api.RequestJSON[storeItemsResponse](client, req, logger)
+	storeItems, err := api.RequestJSON[storeItemsResponse](req, logger)
 	if err != nil {
 		return nil, fmt.Errorf("sending request for store items: %w", err)
 	}
@@ -98,10 +97,10 @@ func fetchStoreItems(client *http.Client, appIDs []int) (map[int]storeItem, erro
 	return items, nil
 }
 
-// fetchRecentlyPlayedGames uses ClientGetLastPlayedTimes instead of GetOwnedGames because it
+// recentGames uses ClientGetLastPlayedTimes instead of GetOwnedGames because it
 // also includes games borrowed through Steam Family Sharing. It has no steamid parameter and
 // always returns the games for the owner of the API key.
-func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.SteamGame, error) {
+func recentGames() ([]lcp.SteamGame, error) {
 	params := url.Values{"key": {secrets.ENV.SteamKey}}
 	req, err := http.NewRequest(
 		http.MethodGet,
@@ -111,7 +110,7 @@ func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.Ste
 	if err != nil {
 		return nil, fmt.Errorf("creating request for steam API last played times: %w", err)
 	}
-	lastPlayedTimes, err := api.RequestJSON[lastPlayedTimesResponse](client, req, logger)
+	lastPlayedTimes, err := api.RequestJSON[lastPlayedTimesResponse](req, logger)
 	if err != nil {
 		return nil, fmt.Errorf("sending request for last played times: %w", err)
 	}
@@ -130,7 +129,7 @@ func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.Ste
 	for i, g := range topGames {
 		appIDs[i] = g.AppID
 	}
-	storeItems, err := fetchStoreItems(client, appIDs)
+	storeItems, err := fetchStoreItems(appIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +163,7 @@ func fetchRecentlyPlayedGames(client *http.Client, rdb *redis.Client) ([]lcp.Ste
 			LibraryHeroLogoURL: item.Assets.assetURL(g.AppID, "logo.png"),
 		}
 
-		headerBlurHash, err := images.BlurHash(client, rdb, game.HeaderURL, jpeg.Decode, logger)
+		headerBlurHash, err := images.BlurHash(game.HeaderURL, jpeg.Decode, logger)
 		if err != nil {
 			logger.Warn().
 				Err(err).

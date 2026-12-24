@@ -2,7 +2,6 @@ package hevy
 
 import (
 	"fmt"
-	"net/http"
 	"net/url"
 	"strconv"
 	"time"
@@ -20,19 +19,19 @@ type bodyMeasurementsResponse struct {
 }
 
 // returns the body weight entry in kg
-func fetchBodyWeight(client *http.Client) (float64, error) {
+func fetchBodyWeight() (float64, error) {
 	const endpoint = "/v1/body_measurements?"
 
 	// initial fetch to get page count
 	params := url.Values{"pageSize": {"1"}}
-	measurements, err := sendHevyRequest[bodyMeasurementsResponse](client, endpoint+params.Encode())
+	measurements, err := sendHevyRequest[bodyMeasurementsResponse](endpoint + params.Encode())
 	if err != nil {
 		return 0.0, fmt.Errorf("fetching initial body measurements: %w", err)
 	}
 
 	// actually fetch the body weight entry
 	params.Add("page", strconv.Itoa(int(measurements.PageCount)))
-	measurements, err = sendHevyRequest[bodyMeasurementsResponse](client, endpoint+params.Encode())
+	measurements, err = sendHevyRequest[bodyMeasurementsResponse](endpoint + params.Encode())
 	if err != nil {
 		return 0.0, fmt.Errorf("fetching last page of initial body measurements: %w", err)
 	}

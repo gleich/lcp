@@ -9,10 +9,36 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rs/zerolog"
 )
+
+// *http.Client that forces all outbound connections to use IPv4.
+//
+// This is useful in environments where IPv6 resolution exists (AAAA records are returned)
+// but IPv6 egress is unavailable or unreliable (common in some Docker/container setups).
+// By dialing with "tcp4" regardless of the requested network, it avoids flaky dual-stack
+// behavior and intermittent request failures.
+//
+// The returned client uses sensible defaults for timeouts/keepalives and enables HTTP/2
+// negotiation (over TLS) when supported by the server.
+var client = sync.OnceValue(func() *http.Client {
+	dialer := &net.Dialer{
+		Timeout:   10 * time.Second,
+		KeepAlive: 30 * time.Second,
+	}
+	return &http.Client{
+		Transport: &http.Transport{
+			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+				return dialer.DialContext(ctx, "tcp4", addr)
+			},
+			ForceAttemptHTTP2: true,
+		},
+		Timeout: 10 * time.Second,
+	}
+})
 
 // ErrWarning indicates that a non-critical error occurred during a request. Although the error
 // prevents the cache from being updated, it is expected under certain transient conditions (for
@@ -38,11 +64,14 @@ func (e StatusError) Unwrap() error {
 // the response body as a byte slice. It handles common transient network errors—including timeouts,
 // unexpected EOFs, and TCP connection resets—by logging warnings and returning a non-critical
 // WarningError. Non-2xx HTTP responses are also treated as warnings.
-func Request(client *http.Client, request *http.Request, logger *zerolog.Logger) ([]byte, error) {
-	url := request.URL.String()
-	reqLogger := logger.With().Str("url", url).Logger()
-	start := time.Now()
-	resp, err := client.Do(request)
+func Request(request *http.Request, logger *zerolog.Logger) ([]byte, error) {
+	var (
+		url       = request.URL.String()
+		reqLogger = logger.With().Str("url", url).Logger()
+		start     = time.Now()
+		client    = client()
+		resp, err = client.Do(request)
+	)
 	if err != nil {
 		if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
 			reqLogger.Warn().Msg("connection timed out for")
@@ -101,14 +130,13 @@ func Request(client *http.Client, request *http.Request, logger *zerolog.Logger)
 // case of a request failure or JSON parsing error, it logs the relevant details and returns the
 // error.
 func RequestJSON[T any](
-	client *http.Client,
 	request *http.Request,
 	logger *zerolog.Logger,
 ) (T, error) {
 	var data T
 
 	request.Header.Add("accept", "application/json")
-	body, err := Request(client, request, logger)
+	body, err := Request(request, logger)
 	if err != nil {
 		return data, err
 	}

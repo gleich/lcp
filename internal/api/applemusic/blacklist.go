@@ -2,15 +2,15 @@ package applemusic
 
 import (
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
+
+var blacklist blacklistCache
 
 type blacklistCache struct {
 	Mutex           sync.RWMutex
@@ -31,9 +31,9 @@ func songIdentity(s lcp.AppleMusicSong) string {
 	return strings.ToLower(s.Track) + "|" + strings.ToLower(s.Artist)
 }
 
-func (b *blacklistCache) Refresh(client *http.Client, rdb *redis.Client) error {
+func (b *blacklistCache) Refresh() error {
 	const replacementPool = "p.PkxVvRoH2zv9xE8" // sleep sounds
-	pool, err := fetchPlaylistTracks(client, rdb, replacementPool)
+	pool, err := fetchPlaylistTracks(replacementPool)
 	if err != nil {
 		return fmt.Errorf("fetching replacement pool: %w", err)
 	}
@@ -46,7 +46,7 @@ func (b *blacklistCache) Refresh(client *http.Client, rdb *redis.Client) error {
 	}
 	var songs []lcp.AppleMusicSong
 	for _, id := range playlists {
-		playlistSongs, err := fetchPlaylistTracks(client, rdb, id)
+		playlistSongs, err := fetchPlaylistTracks(id)
 		if err != nil {
 			return fmt.Errorf("fetching blacklist playlist %s: %w", id, err)
 		}
@@ -60,10 +60,10 @@ func (b *blacklistCache) Refresh(client *http.Client, rdb *redis.Client) error {
 	return nil
 }
 
-func (b *blacklistCache) UpdatePeriodically(client *http.Client, rdb *redis.Client) {
+func (b *blacklistCache) UpdatePeriodically(interval time.Duration) {
 	for {
-		time.Sleep(5 * time.Minute)
-		err := b.Refresh(client, rdb)
+		time.Sleep(interval)
+		err := b.Refresh()
 		if err != nil {
 			logger.Error().Err(err).Msg("updating blacklist failed")
 		}

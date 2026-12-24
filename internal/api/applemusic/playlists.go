@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/internal/auth"
 	"go.mattglei.ch/lcp/internal/cache"
 	"go.mattglei.ch/lcp/internal/util"
@@ -70,13 +69,8 @@ type playlistResponse struct {
 	} `json:"data"`
 }
 
-func fetchPlaylist(
-	client *http.Client,
-	rdb *redis.Client,
-	playlist syncedPlaylist,
-) (lcp.AppleMusicPlaylist, error) {
+func fetchPlaylist(playlist syncedPlaylist) (lcp.AppleMusicPlaylist, error) {
 	playlistData, err := sendAppleMusicRequest[playlistResponse](
-		client,
 		fmt.Sprintf("/v1/me/library/playlists/%s", playlist.AppleMusicID),
 	)
 	if err != nil {
@@ -87,7 +81,7 @@ func fetchPlaylist(
 		)
 	}
 
-	tracks, err := fetchPlaylistTracks(client, rdb, playlist.AppleMusicID)
+	tracks, err := fetchPlaylistTracks(playlist.AppleMusicID)
 	if err != nil {
 		return lcp.AppleMusicPlaylist{}, err
 	}
@@ -112,15 +106,11 @@ func fetchPlaylist(
 	}, nil
 }
 
-func fetchPlaylistTracks(
-	client *http.Client,
-	rdb *redis.Client,
-	id string,
-) ([]lcp.AppleMusicSong, error) {
+func fetchPlaylistTracks(id string) ([]lcp.AppleMusicSong, error) {
 	var tracks []lcp.AppleMusicSong
 	path := fmt.Sprintf("/v1/me/library/playlists/%s/tracks", id)
 	for {
-		trackData, err := sendAppleMusicRequest[playlistTracksResponse](client, path)
+		trackData, err := sendAppleMusicRequest[playlistTracksResponse](path)
 		if err != nil {
 			return []lcp.AppleMusicSong{}, fmt.Errorf(
 				"fetching tracks for playlist %s: %w",
@@ -129,7 +119,7 @@ func fetchPlaylistTracks(
 			)
 		}
 		for _, track := range trackData.Data {
-			song, err := track.ToAppleMusicSong(client, rdb)
+			song, err := track.ToAppleMusicSong()
 			if err != nil {
 				return []lcp.AppleMusicSong{}, fmt.Errorf(
 					"creating song from apple music song response: %w",

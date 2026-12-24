@@ -16,7 +16,7 @@ func (c *Cache[T]) Endpoints(mux *http.ServeMux) {
 }
 
 func (c *Cache[T]) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if !auth.IsAuthorized(w, r) {
+	if !auth.IsAuthorized(c.Logger, w, r) {
 		return
 	}
 	w.Header().Set("content-type", "application/json")

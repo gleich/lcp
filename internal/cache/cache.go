@@ -156,16 +156,15 @@ func (c *Cache[T]) Update(start time.Time, data T) {
 
 }
 
-func UpdatePeriodically[T lcp.CacheData, C any](
+func UpdatePeriodically[T lcp.CacheData](
 	cache *Cache[T],
-	client C,
-	update func(C) (T, error),
+	update func() (T, error),
 	interval time.Duration,
 ) {
 	for {
 		time.Sleep(interval)
 		start := time.Now()
-		data, err := update(client)
+		data, err := update()
 		if err != nil {
 			if !slices.ContainsFunc(
 				ExpectedErrors,

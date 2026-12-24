@@ -2,10 +2,8 @@ package applemusic
 
 import (
 	"fmt"
-	"net/http"
 	"net/url"
 
-	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
 
@@ -15,17 +13,12 @@ type recentlyPlayedResponse struct {
 
 const recentlyPlayedLimit = 10
 
-func fetchRecentlyPlayed(
-	client *http.Client,
-	rdb *redis.Client,
-	blacklist *blacklistCache,
-) ([]lcp.AppleMusicSong, error) {
+func fetchRecentlyPlayed() ([]lcp.AppleMusicSong, error) {
 	params := url.Values{
 		"types": {"songs,library-songs"},
 	}
 	response, err := sendAppleMusicRequest[recentlyPlayedResponse](
-		client,
-		"/v1/me/recent/played/tracks?"+params.Encode(),
+		"/v1/me/recent/played/tracks?" + params.Encode(),
 	)
 	if err != nil {
 		return []lcp.AppleMusicSong{}, err
@@ -33,7 +26,7 @@ func fetchRecentlyPlayed(
 
 	var songs []lcp.AppleMusicSong
 	for _, s := range response.Data {
-		so, err := s.ToAppleMusicSong(client, rdb)
+		so, err := s.ToAppleMusicSong()
 		if err != nil {
 			return []lcp.AppleMusicSong{}, fmt.Errorf(
 				"parsing song from song response: %w",

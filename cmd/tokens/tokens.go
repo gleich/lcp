@@ -5,17 +5,31 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"charm.land/huh/v2"
+	"charm.land/lipgloss/v2"
 	"go.mattglei.ch/lcp/internal/secrets"
+	"go.mattglei.ch/timber"
 )
 
+var huhTheme = huh.ThemeFunc(func(isDark bool) *huh.Styles {
+	grey := lipgloss.Color("8")
+	styles := huh.ThemeBase(isDark)
+	styles.Focused.Description = styles.Focused.Description.Foreground(grey)
+	styles.Blurred.Description = styles.Blurred.Description.Foreground(grey)
+	return styles
+})
+
 func help() {
-	fmt.Println("new  - make a new token")
-	fmt.Println("list - list all tokens")
+	fmt.Println("new    - make a new token")
+	fmt.Println("list   - list all tokens")
+	fmt.Println("delete - delete a given token")
 }
 
 func main() {
+	timber.Timezone(time.Local)
+	timber.TimeFormat("Jan 2 3:04:05pm")
 	secrets.Load()
 	// rdb := store.RedisClient()
 
@@ -29,11 +43,8 @@ func main() {
 
 	switch os.Args[1] {
 	case "new":
-
+		newToken()
 	default:
 		help()
 	}
-
-	var name string
-	huh.NewText().Title("Name").Value(&name)
 }

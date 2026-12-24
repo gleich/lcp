@@ -2,7 +2,6 @@ package strava
 
 import (
 	"fmt"
-	"net/http"
 	"net/url"
 	"time"
 
@@ -48,11 +47,8 @@ type detailedStravaActivity struct {
 	Calories float32 `json:"calories"`
 }
 
-func FetchActivities(client *http.Client) ([]lcp.Workout, error) {
-	stravaActivities, err := sendStravaRequest[[]activity](
-		client,
-		"api/v3/athlete/activities",
-	)
+func FetchActivities() ([]lcp.Workout, error) {
+	stravaActivities, err := sendStravaRequest[[]activity]("api/v3/athlete/activities")
 	if err != nil {
 		return nil, fmt.Errorf("sending request for activities: %w", err)
 	}
@@ -84,14 +80,13 @@ func FetchActivities(client *http.Client) ([]lcp.Workout, error) {
 	return activities, nil
 }
 
-func FetchHeartrate(client *http.Client, id string) ([]int, error) {
+func FetchHeartrate(id string) ([]int, error) {
 	params := url.Values{
 		"key_by_type": {"true"},
 		"keys":        {"heartrate"},
 		"resolution":  {"low"},
 	}
 	stream, err := sendStravaRequest[struct{ Heartrate activityStream }](
-		client,
 		fmt.Sprintf("api/v3/activities/%s/streams?%s", id, params.Encode()),
 	)
 	if err != nil {
@@ -102,11 +97,9 @@ func FetchHeartrate(client *http.Client, id string) ([]int, error) {
 }
 
 func FetchActivityDetails(
-	client *http.Client,
 	id string,
 ) (detailedStravaActivity, error) {
 	details, err := sendStravaRequest[detailedStravaActivity](
-		client,
 		fmt.Sprintf("api/v3/activities/%s", id),
 	)
 	if err != nil {

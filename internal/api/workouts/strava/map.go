@@ -12,12 +12,13 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"go.mattglei.ch/lcp/internal/api"
 	"go.mattglei.ch/lcp/internal/secrets"
+	"go.mattglei.ch/lcp/internal/storage"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
 
 const bucketName = "mapbox-maps"
 
-func FetchMap(client *http.Client, polyline string) ([]byte, error) {
+func FetchMap(polyline string) ([]byte, error) {
 	var (
 		lineWidth = 2.0
 		lineColor = "000"
@@ -47,7 +48,7 @@ func FetchMap(client *http.Client, polyline string) ([]byte, error) {
 		return nil, fmt.Errorf("creating request (url: %s): %w", url, err)
 	}
 
-	b, err := api.Request(client, req, logger)
+	b, err := api.Request(req, logger)
 	if err != nil {
 		return nil, fmt.Errorf("sending request: %w", err)
 	}
@@ -55,7 +56,8 @@ func FetchMap(client *http.Client, polyline string) ([]byte, error) {
 	return b, nil
 }
 
-func UploadMap(s3Client *s3.Client, id string, data []byte) error {
+func UploadMap(id string, data []byte) error {
+	s3Client := storage.S3Client()
 	_, err := s3Client.PutObject(context.Background(), &s3.PutObjectInput{
 		Bucket:        aws.String(bucketName),
 		Key:           aws.String(fmt.Sprintf("%s.png", id)),
@@ -69,13 +71,14 @@ func UploadMap(s3Client *s3.Client, id string, data []byte) error {
 	return nil
 }
 
-func RemoveOldMaps(s3Client *s3.Client, workouts []lcp.Workout) error {
+func RemoveOldMaps(workouts []lcp.Workout) error {
 	var validKeys []string
 	for _, activity := range workouts {
 		validKeys = append(validKeys, fmt.Sprintf("%s.png", activity.ID))
 	}
 
-	paginator := s3.NewListObjectsV2Paginator(s3Client, &s3.ListObjectsV2Input{
+	s3client := storage.S3Client()
+	paginator := s3.NewListObjectsV2Paginator(s3client, &s3.ListObjectsV2Input{
 		Bucket: aws.String(bucketName),
 	})
 	for paginator.HasMorePages() {
@@ -88,7 +91,7 @@ func RemoveOldMaps(s3Client *s3.Client, workouts []lcp.Workout) error {
 			if slices.Contains(validKeys, key) {
 				continue
 			}
-			_, err := s3Client.DeleteObject(context.Background(), &s3.DeleteObjectInput{
+			_, err := s3client.DeleteObject(context.Background(), &s3.DeleteObjectInput{
 				Bucket: aws.String(bucketName),
 				Key:    aws.String(key),
 			})

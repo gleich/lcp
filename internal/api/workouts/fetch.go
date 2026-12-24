@@ -3,29 +3,22 @@ package workouts
 import (
 	"fmt"
 	"image/png"
-	"net/http"
 	"sort"
 	"time"
 
-	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/internal/api/workouts/hevy"
 	"go.mattglei.ch/lcp/internal/api/workouts/strava"
 	"go.mattglei.ch/lcp/internal/storage/images"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
 
-func fetch(
-	client *http.Client,
-	s3Client *s3.Client,
-	rdb *redis.Client,
-) ([]lcp.Workout, error) {
-	stravaActivities, err := strava.FetchActivities(client)
+func fetch() ([]lcp.Workout, error) {
+	stravaActivities, err := strava.FetchActivities()
 	if err != nil {
 		return []lcp.Workout{}, err
 	}
 
-	hevyWorkouts, err := hevy.FetchWorkouts(client)
+	hevyWorkouts, err := hevy.FetchWorkouts()
 	if err != nil {
 		return []lcp.Workout{}, err
 	}
@@ -67,7 +60,7 @@ func fetch(
 			continue
 		}
 
-		details, err := strava.FetchActivityDetails(client, activity.ID)
+		details, err := strava.FetchActivityDetails(activity.ID)
 		if err != nil {
 			return nil, fmt.Errorf(
 				"fetching activity details (id: %s, name: %s): %w",
@@ -79,7 +72,7 @@ func fetch(
 		activity.Calories = details.Calories
 
 		if activity.HasHeartrate {
-			heartrateStream, err := strava.FetchHeartrate(client, activity.ID)
+			heartrateStream, err := strava.FetchHeartrate(activity.ID)
 			if err != nil {
 				return nil, fmt.Errorf(
 					"fetching HR data for activity (id: %s, name: %s): %w",
@@ -92,26 +85,23 @@ func fetch(
 		}
 
 		if activity.HasMap {
-			mapData, err := strava.FetchMap(client, activity.MapPolyline)
+			mapData, err := strava.FetchMap(activity.MapPolyline)
 			if err != nil {
 				return nil, fmt.Errorf("%w failed to fetch map", err)
 			}
-			err = strava.UploadMap(s3Client, activity.ID, mapData)
+			err = strava.UploadMap(activity.ID, mapData)
 			if err != nil {
 				return nil, fmt.Errorf("%w failed to upload map", err)
 			}
-			imgURL := fmt.Sprintf(
-				"https://s3.mattglei.ch/mapbox-maps/%s.png",
-				activity.ID,
-			)
-			mapBlurHash, err := images.BlurHash(client, rdb, imgURL, png.Decode, logger)
+			imgURL := fmt.Sprintf("https://s3.mattglei.ch/mapbox-maps/%s.png", activity.ID)
+			mapBlurHash, err := images.BlurHash(imgURL, png.Decode, logger)
 			if err != nil {
 				return nil, fmt.Errorf("creating blurhash for map: %w", err)
 			}
 			activity.MapBlurImage = &mapBlurHash
 			activity.MapImageURL = &imgURL
 
-			location, err := strava.FetchLocation(client, *activity)
+			location, err := strava.FetchLocation(*activity)
 			if err != nil {
 				return nil, fmt.Errorf(
 					"fetching location data (id: %s, name: %s): %w",
@@ -124,7 +114,7 @@ func fetch(
 		}
 	}
 
-	err = strava.RemoveOldMaps(s3Client, activities)
+	err = strava.RemoveOldMaps(activities)
 	if err != nil {
 		return nil, fmt.Errorf("removing old map images: %w", err)
 	}

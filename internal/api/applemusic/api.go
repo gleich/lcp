@@ -9,7 +9,7 @@ import (
 	"go.mattglei.ch/lcp/internal/secrets"
 )
 
-func sendAppleMusicRequest[T any](client *http.Client, path string) (T, error) {
+func sendAppleMusicRequest[T any](path string) (T, error) {
 	var zero T
 	req, err := http.NewRequest(
 		http.MethodGet,
@@ -22,7 +22,7 @@ func sendAppleMusicRequest[T any](client *http.Client, path string) (T, error) {
 	req.Header.Set("authorization", "Bearer "+secrets.ENV.AppleMusicAppToken)
 	req.Header.Set("music-user-token", secrets.ENV.AppleMusicUserToken)
 
-	resp, err := api.RequestJSON[T](client, req, logger)
+	resp, err := api.RequestJSON[T](req, logger)
 	if err != nil {
 		return zero, fmt.Errorf("making apple music API request: %w", err)
 	}

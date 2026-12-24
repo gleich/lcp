@@ -2,7 +2,6 @@ package hevy
 
 import (
 	"fmt"
-	"net/http"
 	"net/url"
 	"strconv"
 	"time"
@@ -29,8 +28,8 @@ type workoutsResponse struct {
 	} `json:"workouts"`
 }
 
-func FetchWorkouts(client *http.Client) ([]lcp.Workout, error) {
-	bodyweight, err := fetchBodyWeight(client)
+func FetchWorkouts() ([]lcp.Workout, error) {
+	bodyweight, err := fetchBodyWeight()
 	if err != nil {
 		return []lcp.Workout{}, fmt.Errorf("fetching bodyweight: %w", err)
 	}
@@ -43,8 +42,7 @@ func FetchWorkouts(client *http.Client) ([]lcp.Workout, error) {
 		page++
 		params := url.Values{"page": {strconv.Itoa(page)}}
 		workouts, err := sendHevyRequest[workoutsResponse](
-			client,
-			"/v1/workouts?"+params.Encode(),
+			"/v1/workouts?" + params.Encode(),
 		)
 		if err != nil {
 			return []lcp.Workout{}, fmt.Errorf("fetch hevy workouts: %w", err)

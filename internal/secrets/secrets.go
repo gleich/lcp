@@ -16,7 +16,6 @@ var (
 
 type Secrets struct {
 	StructuredLogging bool   `env:"STRUCTURED_LOGGING"`
-	ValidTokens       string `env:"VALID_TOKENS"`
 	CacheFolder       string `env:"CACHE_FOLDER"`
 
 	// strava
@@ -54,7 +53,8 @@ type Secrets struct {
 	S3SecretKey   string `env:"S3_SECRET_KEY"`
 
 	// redis
-	RedisAddress string `env:"REDIS_ADDRESS"`
+	RedisAddress  string `env:"REDIS_ADDRESS"`
+	RedisPassword string `env:"REDIS_PASSWORD"`
 }
 
 func Load() {

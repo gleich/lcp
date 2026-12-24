@@ -8,5 +8,5 @@ import (
 
 func InternalServerError(w http.ResponseWriter, err error, logger *zerolog.Logger, msg string) {
 	logger.Error().Err(err).Msg(msg)
-	http.Error(w, err.Error(), http.StatusInternalServerError)
+	http.Error(w, msg, http.StatusInternalServerError)
 }

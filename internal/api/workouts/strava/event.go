@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/redis/go-redis/v9"
 	"go.mattglei.ch/lcp/internal/cache"
 	"go.mattglei.ch/lcp/internal/secrets"
 	"go.mattglei.ch/lcp/internal/util"
@@ -25,14 +23,8 @@ type event struct {
 }
 
 func EventRoute(
-	client *http.Client,
 	workoutsCache *cache.Cache[[]lcp.Workout],
-	s3Client *s3.Client,
-	rdb *redis.Client,
-	fetch func(client *http.Client,
-		s3Client *s3.Client,
-		rdb *redis.Client,
-	) ([]lcp.Workout, error),
+	fetch func() ([]lcp.Workout, error),
 ) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -58,7 +50,7 @@ func EventRoute(
 			return
 		}
 
-		activities, err := fetch(client, s3Client, rdb)
+		activities, err := fetch()
 		if err != nil {
 			util.InternalServerError(w, err, logger, "failed to update strava cache")
 			return

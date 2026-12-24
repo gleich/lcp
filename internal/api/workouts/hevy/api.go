@@ -9,7 +9,7 @@ import (
 	"go.mattglei.ch/lcp/internal/secrets"
 )
 
-func sendHevyRequest[T any](client *http.Client, path string) (T, error) {
+func sendHevyRequest[T any](path string) (T, error) {
 	var zero T
 	req, err := http.NewRequest(
 		http.MethodGet,
@@ -21,7 +21,7 @@ func sendHevyRequest[T any](client *http.Client, path string) (T, error) {
 	}
 	req.Header.Set("api-key", secrets.ENV.HevyAccessToken)
 
-	resp, err := api.RequestJSON[T](client, req, logger)
+	resp, err := api.RequestJSON[T](req, logger)
 	if err != nil {
 		return zero, fmt.Errorf("making hevy api request: %w", err)
 	}

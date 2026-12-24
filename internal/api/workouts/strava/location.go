@@ -26,7 +26,7 @@ type locationResponse struct {
 	} `json:"results"`
 }
 
-func FetchLocation(client *http.Client, workout lcp.Workout) (*string, error) {
+func FetchLocation(workout lcp.Workout) (*string, error) {
 	latitude := workout.Latitude
 	longitude := workout.Longitude
 	if (latitude == 0 && longitude == 0) || !workout.HasMap {
@@ -47,7 +47,7 @@ func FetchLocation(client *http.Client, workout lcp.Workout) (*string, error) {
 		return nil, fmt.Errorf("creating request for location: %w", err)
 	}
 
-	resp, err := api.RequestJSON[locationResponse](client, req, logger)
+	resp, err := api.RequestJSON[locationResponse](req, logger)
 	if err != nil {
 		return nil, fmt.Errorf("sending request for location: %w", err)
 	}

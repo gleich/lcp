@@ -2,7 +2,6 @@ package garmin
 
 import (
 	"fmt"
-	"net/http"
 	"time"
 )
 
@@ -11,7 +10,7 @@ type garminStepDayResponse struct {
 	StepGoal   int `json:"stepGoal"`
 }
 
-func fetchSteps(client *http.Client) ([]garminStepDayResponse, error) {
+func fetchSteps() ([]garminStepDayResponse, error) {
 	var (
 		zero   []garminStepDayResponse
 		now    = time.Now()
@@ -21,7 +20,6 @@ func fetchSteps(client *http.Client) ([]garminStepDayResponse, error) {
 	endDate := now.Format(format)
 
 	resp, err := sendGarminRequest[[]garminStepDayResponse](
-		client,
 		fmt.Sprintf("usersummary-service/stats/steps/daily/%s/%s", startDate, endDate),
 	)
 	if err != nil {
