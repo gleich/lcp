@@ -38,7 +38,6 @@ type Secrets struct {
 
 	// steam
 	SteamKey string `env:"STEAM_KEY"`
-	SteamID  string `env:"STEAM_ID"`
 
 	// github
 	GitHubAccessToken string `env:"GITHUB_ACCESS_TOKEN"`
