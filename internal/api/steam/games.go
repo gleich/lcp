@@ -18,7 +18,10 @@ import (
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
 
-const storeItemAssetsBaseURL = "https://shared.akamai.steamstatic.com/store_item_assets/"
+const (
+	storeItemAssetsBaseURL = "https://shared.akamai.steamstatic.com/store_item_assets/"
+	recentGamesCount       = 10
+)
 
 type lastPlayedTimesResponse struct {
 	Response struct {
@@ -120,11 +123,11 @@ func recentGames() ([]lcp.SteamGame, error) {
 		return playedGames[j].LastPlaytime < playedGames[i].LastPlaytime
 	})
 
-	if len(playedGames) < 6 {
+	if len(playedGames) < recentGamesCount {
 		return nil, cache.ErrSteamOwnedGamesEmpty
 	}
 
-	topGames := playedGames[:10]
+	topGames := playedGames[:recentGamesCount]
 	appIDs := make([]int, len(topGames))
 	for i, g := range topGames {
 		appIDs[i] = g.AppID
