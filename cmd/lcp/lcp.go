@@ -26,11 +26,11 @@ func main() {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "https://mattglei.ch/writing/lcp", http.StatusPermanentRedirect)
 	})
-	setups := map[cache.CacheInstance]func(){
-		cache.Workouts:   func() { workouts.Setup(mux) },
-		cache.GitHub:     func() { github.Setup(mux) },
-		cache.Steam:      func() { steam.Setup(mux) },
-		cache.AppleMusic: func() { applemusic.Setup(mux) },
+	setups := map[cache.CacheInstance]func(mux *http.ServeMux){
+		cache.Workouts:   workouts.Setup,
+		cache.GitHub:     github.Setup,
+		cache.Steam:      steam.Setup,
+		cache.AppleMusic: applemusic.Setup,
 	}
 	var wg sync.WaitGroup
 	for cacheInstance, setup := range setups {
@@ -38,7 +38,7 @@ func main() {
 			start := time.Now()
 			logger := cacheInstance.Logger()
 			logger.Info().Msg("setting up")
-			setup()
+			setup(mux)
 			logger.Info().Dur("duration", time.Since(start)).Msg("setup")
 		})
 	}
