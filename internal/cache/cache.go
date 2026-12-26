@@ -23,7 +23,6 @@ const (
 	Workouts
 	GitHub
 	Steam
-	Garmin
 )
 
 func (i CacheInstance) String() string {
@@ -36,8 +35,6 @@ func (i CacheInstance) String() string {
 		return "github"
 	case Steam:
 		return "steam"
-	case Garmin:
-		return "garmin"
 	}
 	return "unknown"
 }
@@ -180,7 +177,8 @@ func UpdatePeriodically[T lcp.CacheData](
 	}
 }
 
-// refreshBody marshals the current data into the saved response body. The caller must hold the write
+// refreshBody marshals the current data into the saved response body. The caller must hold the
+// write
 // lock on Mutex.
 func (c *Cache[T]) refreshBody() {
 	body, err := c.MarshalResponse(c)
