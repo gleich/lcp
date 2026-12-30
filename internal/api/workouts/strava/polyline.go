@@ -10,15 +10,16 @@ import (
 )
 
 const (
-	// mapbox rejects URLs over 8,192 characters, this leaves room for the rest of the request
-	maxPolylineLength = 7500
+	// mapbox rejects URLs over 8,192 characters. The route is in the URL twice (border and line), so
+	// this is just under half of that to leave room for the rest of the request.
+	maxPolylineLength = 3750
 	turnRadiusRatio   = 0.03
 	maxTurnSteps      = 6
 )
 
 // roundPolyline replaces each turn in the route with a small curve. Mapbox's path overlay has no
-// line join option, so the rounding has to be part of the route itself. The original polyline is
-// returned if the rounded one would be too long for mapbox.
+// line join option, so the rounding has to be part of the route itself. If the rounded polyline
+// would be too long for mapbox the original is returned, with points dropped until it fits.
 func roundPolyline(encoded string) (string, error) {
 	points, _, err := polyline.DecodeCoords([]byte(encoded))
 	if err != nil {
@@ -35,6 +36,15 @@ func roundPolyline(encoded string) (string, error) {
 		if len(url.QueryEscape(rounded)) <= maxPolylineLength {
 			return rounded, nil
 		}
+	}
+
+	for len(url.QueryEscape(encoded)) > maxPolylineLength {
+		var thinned [][]float64
+		for i := 0; i < len(points); i += 2 {
+			thinned = append(thinned, points[i])
+		}
+		points = thinned
+		encoded = string(polyline.EncodeCoords(points))
 	}
 	return encoded, nil
 }

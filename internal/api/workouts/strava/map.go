@@ -13,6 +13,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/twpayne/go-polyline"
 	"go.mattglei.ch/lcp/internal/api"
 	"go.mattglei.ch/lcp/internal/secrets"
 	"go.mattglei.ch/lcp/internal/storage"
@@ -39,40 +40,48 @@ func Map(id string, polyline string, dark bool) (*lcp.WorkoutMap, error) {
 	return &lcp.WorkoutMap{URL: mapURL, Blurhash: blurhash}, nil
 }
 
-func fetchMap(polyline string, darkmode bool) ([]byte, error) {
-	route, err := roundPolyline(polyline)
+func fetchMap(encoded string, darkmode bool) ([]byte, error) {
+	points, _, err := polyline.DecodeCoords([]byte(encoded))
+	if err != nil {
+		return nil, fmt.Errorf("decoding polyline: %w", err)
+	}
+	route, err := roundPolyline(encoded)
 	if err != nil {
 		return nil, fmt.Errorf("rounding polyline: %w", err)
 	}
 
-	var (
-		lineColor = "0072e5"
-		style     = "mattgleich/cg234xikg5fdiveazj8ukktj2"
-	)
+	style := "mattgleich/cg234xikg5fdiveazj8ukktj2"
 	if darkmode {
-		lineColor = "2b95ff"
 		style = "mattgleich/cfmhrknf5zzujjw7d6ozjlbb8"
 	}
 
 	var (
-		lineWidth = 3.0
-		width     = 462
-		height    = 252
-		params    = url.Values{
+		lineColor   = "2496ff"
+		borderColor = "0057cc"
+		lineWidth   = 2.0
+		borderWidth = 0.5
+		routePath   = url.QueryEscape(route)
+		border      = fmt.Sprintf("path-%.1f+%s(%s)", lineWidth+borderWidth*2, borderColor, routePath)
+		line        = fmt.Sprintf("path-%.1f+%s(%s)", lineWidth, lineColor, routePath)
+		params      = url.Values{
 			"access_token": {secrets.ENV.MapboxAccessToken},
-			"padding":      {"10,0,30,0"},
 			"before_layer": {"overlay-anchor"},
 			"attribution":  {"false"},
 			"logo":         {"false"},
 		}
-		url = fmt.Sprintf(
-			"https://api.mapbox.com/styles/v1/%s/static/path-%f+%s(%s)/auto/%dx%d@2x?%s",
+		camera   = fitCamera(points)
+		lon, lat = camera.center()
+		url      = fmt.Sprintf(
+			"https://api.mapbox.com/styles/v1/%s/static/%s,%s/%f,%f,%.2f/%dx%d@%dx?%s",
 			style,
-			lineWidth,
-			lineColor,
-			url.QueryEscape(route),
-			width,
-			height,
+			border,
+			line,
+			lon,
+			lat,
+			camera.zoom,
+			mapWidth,
+			mapHeight,
+			mapScale,
 			params.Encode(),
 		)
 	)
@@ -87,7 +96,11 @@ func fetchMap(polyline string, darkmode bool) ([]byte, error) {
 		return nil, fmt.Errorf("sending request: %w", err)
 	}
 
-	return b, nil
+	data, err := drawMarkers(b, camera, points)
+	if err != nil {
+		return nil, fmt.Errorf("drawing markers: %w", err)
+	}
+	return data, nil
 }
 
 // uploadMap includes a hash of the image in the key so that a changed map gets a new URL instead of
