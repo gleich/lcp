@@ -3,12 +3,13 @@ package strava
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"image/png"
 	"net/http"
 	"net/url"
+	"path"
 	"slices"
-	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -89,18 +90,22 @@ func fetchMap(polyline string, darkmode bool) ([]byte, error) {
 	return b, nil
 }
 
+// uploadMap includes a hash of the image in the key so that a changed map gets a new URL instead of
+// being hidden behind the copy of the old one cached by cloudflare and browsers.
 func uploadMap(id string, data []byte, darkmode bool) (string, error) {
 	suffix := "light"
 	if darkmode {
 		suffix = "dark"
 	}
-	key := fmt.Sprintf("%s_%s.png", id, suffix)
+	hash := sha256.Sum256(data)
+	key := fmt.Sprintf("%s_%s_%x.png", id, suffix, hash[:8])
 	_, err := storage.S3Client().PutObject(context.Background(), &s3.PutObjectInput{
 		Bucket:        aws.String(bucketName),
 		Key:           aws.String(key),
 		Body:          bytes.NewReader(data),
 		ContentLength: aws.Int64(int64(len(data))),
 		ContentType:   aws.String("image/png"),
+		CacheControl:  aws.String("public, max-age=31536000, immutable"),
 	})
 	if err != nil {
 		return "", fmt.Errorf("uploading to s3: %w", err)
@@ -109,9 +114,13 @@ func uploadMap(id string, data []byte, darkmode bool) (string, error) {
 }
 
 func RemoveOldMaps(workouts []lcp.Workout) error {
-	var ids []string
-	for _, activity := range workouts {
-		ids = append(ids, activity.ID)
+	var validKeys []string
+	for _, workout := range workouts {
+		for _, workoutMap := range []*lcp.WorkoutMap{workout.LightModeMap, workout.DarkModeMap} {
+			if workoutMap != nil {
+				validKeys = append(validKeys, path.Base(workoutMap.URL))
+			}
+		}
 	}
 
 	s3client := storage.S3Client()
@@ -125,10 +134,7 @@ func RemoveOldMaps(workouts []lcp.Workout) error {
 		}
 		for _, object := range page.Contents {
 			key := aws.ToString(object.Key)
-			if slices.ContainsFunc(
-				ids,
-				func(id string) bool { return strings.HasPrefix(key, id+"_") },
-			) {
+			if slices.Contains(validKeys, key) {
 				continue
 			}
 			_, err := s3client.DeleteObject(context.Background(), &s3.DeleteObjectInput{
