@@ -14,6 +14,7 @@ require (
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/rs/zerolog v1.35.1
 	github.com/shurcooL/githubv4 v0.0.0-20260209031235-2402fdf4a9ed
+	github.com/twpayne/go-polyline v1.1.2
 	go.mattglei.ch/timber v1.11.0
 	golang.org/x/oauth2 v0.38.0
 )

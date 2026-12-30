@@ -39,12 +39,17 @@ func Map(id string, polyline string, dark bool) (*lcp.WorkoutMap, error) {
 }
 
 func fetchMap(polyline string, darkmode bool) ([]byte, error) {
+	route, err := roundPolyline(polyline)
+	if err != nil {
+		return nil, fmt.Errorf("rounding polyline: %w", err)
+	}
+
 	var (
-		lineColor = "6a1fd0"
+		lineColor = "0072e5"
 		style     = "mattgleich/cg234xikg5fdiveazj8ukktj2"
 	)
 	if darkmode {
-		lineColor = "ffd60a"
+		lineColor = "2b95ff"
 		style = "mattgleich/cfmhrknf5zzujjw7d6ozjlbb8"
 	}
 
@@ -64,7 +69,7 @@ func fetchMap(polyline string, darkmode bool) ([]byte, error) {
 			style,
 			lineWidth,
 			lineColor,
-			url.QueryEscape(polyline),
+			url.QueryEscape(route),
 			width,
 			height,
 			params.Encode(),
