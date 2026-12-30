@@ -37,7 +37,11 @@ func (c *Cache[T]) loadFromFile() {
 		var data lcp.CacheResponse[T]
 		err = json.Unmarshal(b, &data)
 		if err != nil {
-			c.Logger.Fatal().Err(err).Str("path", c.filePath).Msg("unmarshaling json data failed")
+			c.Logger.Error().
+				Err(err).
+				Str("path", c.filePath).
+				Msg("unmarshaling json data failed, starting with an empty cache")
+			return
 		}
 
 		c.Data = data.Data

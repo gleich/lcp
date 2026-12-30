@@ -3,11 +3,11 @@ package lcp
 import "time"
 
 type CacheResponseData interface {
-	AppleMusicCacheResponse | []GitHubRepository | []SteamGame | []Workout
+	AppleMusicCacheResponse | []GitHubRepository | SteamCacheResponse | []Workout
 }
 
 type CacheData interface {
-	AppleMusicCache | []GitHubRepository | []SteamGame | []Workout
+	AppleMusicCache | []GitHubRepository | SteamCacheResponse | []Workout
 }
 
 type AppleMusicCache struct {
@@ -67,6 +67,11 @@ type GitHubRepository struct {
 	URL           string    `json:"url"`
 }
 
+type SteamCacheResponse struct {
+	Devices     []SteamDevice `json:"devices"`
+	RecentGames []SteamGame   `json:"recent_games"`
+}
+
 type SteamGame struct {
 	Name               string    `json:"name"`
 	AppID              int       `json:"app_id"`
@@ -77,6 +82,16 @@ type SteamGame struct {
 	HeaderBlurHash     string    `json:"header_blur_hash"`
 	LibraryHeroURL     string    `json:"library_hero_url"`
 	LibraryHeroLogoURL string    `json:"library_hero_logo_url"`
+	LastPlayedDeviceID string    `json:"last_played_device_id"`
+}
+
+type SteamDevice struct {
+	ID        string `json:"id"`
+	CPU       string `json:"cpu"`
+	OS        string `json:"os"`
+	GPU       string `json:"gpu"`
+	MemoryGB  int    `json:"memory_gb"`
+	StorageGB int    `json:"storage_gb"`
 }
 
 type GarminAccount struct {

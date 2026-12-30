@@ -2,12 +2,14 @@ package steam
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"fmt"
 	"image/jpeg"
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -136,6 +138,10 @@ func recentGames() ([]lcp.SteamGame, error) {
 	if err != nil {
 		return nil, err
 	}
+	gameDevices, err := loadGameDevices(context.Background())
+	if err != nil {
+		return nil, err
+	}
 
 	var games []lcp.SteamGame
 	for _, g := range topGames {
@@ -164,6 +170,7 @@ func recentGames() ([]lcp.SteamGame, error) {
 				cmp.Or(item.Assets.LibraryHero, "library_hero.jpg"),
 			),
 			LibraryHeroLogoURL: item.Assets.assetURL(g.AppID, "logo.png"),
+			LastPlayedDeviceID: gameDevices[strconv.Itoa(g.AppID)],
 		}
 
 		headerBlurHash, err := images.BlurHash(game.HeaderURL, jpeg.Decode, logger)
@@ -177,6 +184,9 @@ func recentGames() ([]lcp.SteamGame, error) {
 		}
 
 		games = append(games, game)
+	}
+	if len(games) == 0 {
+		return nil, cache.ErrSteamOwnedGamesEmpty
 	}
 
 	return games, nil

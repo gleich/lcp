@@ -72,7 +72,7 @@ func FetchCache[T CacheResponseData](client *Client) (CacheResponse[T], error) {
 		cacheName = "applemusic"
 	case []GitHubRepository:
 		cacheName = "github"
-	case []SteamGame:
+	case SteamCacheResponse:
 		cacheName = "steam"
 	case []Workout:
 		cacheName = "workouts"
