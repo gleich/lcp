@@ -2,13 +2,11 @@ package workouts
 
 import (
 	"fmt"
-	"image/png"
 	"sort"
 	"time"
 
 	"go.mattglei.ch/lcp/internal/api/workouts/hevy"
 	"go.mattglei.ch/lcp/internal/api/workouts/strava"
-	"go.mattglei.ch/lcp/internal/storage/images"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
 
@@ -85,21 +83,16 @@ func fetch() ([]lcp.Workout, error) {
 		}
 
 		if activity.HasMap {
-			mapData, err := strava.FetchMap(activity.MapPolyline)
+			lightMap, err := strava.Map(activity.ID, activity.MapPolyline, false)
 			if err != nil {
-				return nil, fmt.Errorf("%w failed to fetch map", err)
+				return nil, fmt.Errorf("creating light mode map: %w", err)
 			}
-			err = strava.UploadMap(activity.ID, mapData)
+			darkMap, err := strava.Map(activity.ID, activity.MapPolyline, true)
 			if err != nil {
-				return nil, fmt.Errorf("%w failed to upload map", err)
+				return nil, fmt.Errorf("creating dark mode map: %w", err)
 			}
-			imgURL := fmt.Sprintf("https://s3.mattglei.ch/mapbox-maps/%s.png", activity.ID)
-			mapBlurHash, err := images.BlurHash(imgURL, png.Decode, logger)
-			if err != nil {
-				return nil, fmt.Errorf("creating blurhash for map: %w", err)
-			}
-			activity.MapBlurImage = &mapBlurHash
-			activity.MapImageURL = &imgURL
+			activity.LightModeMap = lightMap
+			activity.DarkModeMap = darkMap
 
 			location, err := strava.FetchLocation(*activity)
 			if err != nil {

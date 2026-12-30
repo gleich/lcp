@@ -93,8 +93,8 @@ type Workout struct {
 	Name               string         `json:"name"`
 	SportType          string         `json:"sport_type"`
 	StartDate          time.Time      `json:"start_date"`
-	MapBlurImage       *string        `json:"map_blur_image,omitempty"`
-	MapImageURL        *string        `json:"map_image_url,omitempty"`
+	DarkModeMap        *WorkoutMap    `json:"dark_mode_map,omitempty"`
+	LightModeMap       *WorkoutMap    `json:"light_mode_map,omitempty"`
 	HasMap             bool           `json:"has_map"`
 	Location           *string        `json:"location"`
 	TotalElevationGain float32        `json:"total_elevation_gain,omitempty"`
@@ -115,6 +115,11 @@ type Workout struct {
 	MapPolyline string  `json:"-"`
 	Latitude    float32 `json:"-"`
 	Longitude   float32 `json:"-"`
+}
+
+type WorkoutMap struct {
+	URL      string `json:"url"`
+	Blurhash string `json:"blurhash"`
 }
 
 type HevyExercise struct {

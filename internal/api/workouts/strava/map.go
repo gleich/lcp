@@ -4,30 +4,58 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"image/png"
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"go.mattglei.ch/lcp/internal/api"
 	"go.mattglei.ch/lcp/internal/secrets"
 	"go.mattglei.ch/lcp/internal/storage"
+	"go.mattglei.ch/lcp/internal/storage/images"
 	"go.mattglei.ch/lcp/pkg/lcp"
 )
 
 const bucketName = "mapbox-maps"
 
-func FetchMap(polyline string) ([]byte, error) {
+func Map(id string, polyline string, dark bool) (*lcp.WorkoutMap, error) {
+	data, err := fetchMap(polyline, dark)
+	if err != nil {
+		return nil, fmt.Errorf("fetching map failed: %w", err)
+	}
+
+	mapURL, err := uploadMap(id, data, dark)
+	if err != nil {
+		return nil, fmt.Errorf("uploading map failed: %w", err)
+	}
+	blurhash, err := images.BlurHash(mapURL, png.Decode, logger)
+	if err != nil {
+		return nil, fmt.Errorf("creating blurhash: %w", err)
+	}
+	return &lcp.WorkoutMap{URL: mapURL, Blurhash: blurhash}, nil
+}
+
+func fetchMap(polyline string, darkmode bool) ([]byte, error) {
 	var (
-		lineWidth = 2.0
-		lineColor = "000"
+		lineColor = "6a1fd0"
+		style     = "mattgleich/cg234xikg5fdiveazj8ukktj2"
+	)
+	if darkmode {
+		lineColor = "ffd60a"
+		style = "mattgleich/cfmhrknf5zzujjw7d6ozjlbb8"
+	}
+
+	var (
+		lineWidth = 3.0
 		width     = 462
 		height    = 252
-		style     = "mattgleich/clxxsfdfm002401qj7jcxh47e"
 		params    = url.Values{
 			"access_token": {secrets.ENV.MapboxAccessToken},
 			"padding":      {"10,0,30,0"},
+			"before_layer": {"overlay-anchor"},
 			"attribution":  {"false"},
 			"logo":         {"false"},
 		}
@@ -56,25 +84,29 @@ func FetchMap(polyline string) ([]byte, error) {
 	return b, nil
 }
 
-func UploadMap(id string, data []byte) error {
-	s3Client := storage.S3Client()
-	_, err := s3Client.PutObject(context.Background(), &s3.PutObjectInput{
+func uploadMap(id string, data []byte, darkmode bool) (string, error) {
+	suffix := "light"
+	if darkmode {
+		suffix = "dark"
+	}
+	key := fmt.Sprintf("%s_%s.png", id, suffix)
+	_, err := storage.S3Client().PutObject(context.Background(), &s3.PutObjectInput{
 		Bucket:        aws.String(bucketName),
-		Key:           aws.String(fmt.Sprintf("%s.png", id)),
+		Key:           aws.String(key),
 		Body:          bytes.NewReader(data),
 		ContentLength: aws.Int64(int64(len(data))),
 		ContentType:   aws.String("image/png"),
 	})
 	if err != nil {
-		return fmt.Errorf("uploading to s3: %w", err)
+		return "", fmt.Errorf("uploading to s3: %w", err)
 	}
-	return nil
+	return fmt.Sprintf("https://s3.mattglei.ch/mapbox-maps/%s", key), nil
 }
 
 func RemoveOldMaps(workouts []lcp.Workout) error {
-	var validKeys []string
+	var ids []string
 	for _, activity := range workouts {
-		validKeys = append(validKeys, fmt.Sprintf("%s.png", activity.ID))
+		ids = append(ids, activity.ID)
 	}
 
 	s3client := storage.S3Client()
@@ -88,7 +120,10 @@ func RemoveOldMaps(workouts []lcp.Workout) error {
 		}
 		for _, object := range page.Contents {
 			key := aws.ToString(object.Key)
-			if slices.Contains(validKeys, key) {
+			if slices.ContainsFunc(
+				ids,
+				func(id string) bool { return strings.HasPrefix(key, id+"_") },
+			) {
 				continue
 			}
 			_, err := s3client.DeleteObject(context.Background(), &s3.DeleteObjectInput{
